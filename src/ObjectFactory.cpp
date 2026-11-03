@@ -23,6 +23,7 @@
 #include "AddrSpace.h"
 #include "Memory.h"
 #include "Cpu8080.h"
+#include "Cpu6502.h"
 #include "CpuZ80.h"
 #include "Ppi8255.h"
 #include "Dma8257.h"
@@ -102,6 +103,7 @@ ObjectFactory::ObjectFactory()
     REG_EMU_CLASS(Cpu8080);
     REG_EMU_CLASS(Cpu8080StatusWordSpace);
     REG_EMU_CLASS(Cpu8080IoToMemTranslator);
+    REG_EMU_CLASS(Cpu6502);
     REG_EMU_CLASS(CpuZ80);
     REG_EMU_CLASS(Ppi8255);
     REG_EMU_CLASS(Dma8257);

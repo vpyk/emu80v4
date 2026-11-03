@@ -58,6 +58,7 @@ SOURCES += \
     Cpu.cpp \
     Cpu8080.cpp \
     Cpu8080dasm.cpp \
+    Cpu6502.cpp \
     CpuHook.cpp \
     CpuZ80.cpp \
     CpuZ80dasm.cpp \
@@ -142,6 +143,7 @@ SOURCES += \
     qt/qtHelpDialog.cpp
 
 HEADERS  += \
+    3rdparty/chips/m6502.h \
     3rdparty/z80/Z80.h \
     3rdparty/z80/Z80InsnClock.h \
     3rdparty/z80/zdefs.h \
@@ -156,6 +158,7 @@ HEADERS  += \
     Cpu.h \
     Cpu8080.h \
     Cpu8080dasm.h \
+    Cpu6502.h \
     CpuHook.h \
     CpuWaits.h \
     CpuZ80.h \

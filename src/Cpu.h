@@ -58,7 +58,8 @@ class Cpu : public ActiveDevice
     public:
         enum CpuType {
             CPU_8080,
-            CPU_Z80
+            CPU_Z80,
+            CPU_6502
         };
 
         Cpu();
