@@ -27,6 +27,7 @@
 class Cpu;
 class Cpu8080Compatible;
 class CpuZ80;
+class Cpu6502;
 
 
 // The only way debugger code reads memory and devices. It is meant to have no side
@@ -146,6 +147,35 @@ public:
 private:
     Cpu8080Compatible* m_cpu8080;
     CpuZ80* m_z80;
+};
+
+
+// NMOS 6502
+class Cpu6502DebugTarget : public CpuDebugTarget
+{
+public:
+    Cpu6502DebugTarget(Cpu6502* cpu, int id);
+
+    const char* getCpuName() override {return "6502";}
+
+    int getRegCount() override;
+    const DebugRegInfo& getRegInfo(int index) override;
+    unsigned getReg(int index) override;
+    void setReg(int index, unsigned value) override;
+
+    uint16_t getPC() override;
+    void setPC(uint16_t value) override;
+    uint16_t getSP() override; // 0100h + S
+
+    const char* getDisasmSyntaxName(int) override {return "6502";}
+    void disassemble(uint16_t addr, DisasmInstr& instr, int syntax = 0) override;
+    bool isReturn(uint16_t addr) override;
+
+    // no I/O space: port breakpoints are not supported
+    bool supportsBreakpoint(BreakpointType type) override {return getBreakpointClass(type) != BC_IO;}
+
+private:
+    Cpu6502* m_cpu6502;
 };
 
 

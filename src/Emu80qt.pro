@@ -59,6 +59,7 @@ SOURCES += \
     Cpu8080.cpp \
     Cpu8080dasm.cpp \
     Cpu6502.cpp \
+    Cpu6502dasm.cpp \
     CpuHook.cpp \
     CpuZ80.cpp \
     CpuZ80dasm.cpp \
@@ -159,6 +160,7 @@ HEADERS  += \
     Cpu8080.h \
     Cpu8080dasm.h \
     Cpu6502.h \
+    Cpu6502dasm.h \
     CpuHook.h \
     CpuWaits.h \
     CpuZ80.h \
