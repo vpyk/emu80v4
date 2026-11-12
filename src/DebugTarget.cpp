@@ -63,6 +63,12 @@ void CpuDebugTarget::writeMem(uint16_t addr, uint8_t value)
 }
 
 
+uint16_t CpuDebugTarget::getReturnAddr(uint16_t stackAddr)
+{
+    return uint16_t(readMem(stackAddr) | (readMem(uint16_t(stackAddr + 1)) << 8));
+}
+
+
 int CpuDebugTarget::getInstrLength(uint16_t addr)
 {
     DisasmInstr instr;

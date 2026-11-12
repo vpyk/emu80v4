@@ -69,6 +69,7 @@ private:
 
     uint16_t m_top = 0;     // the address of the top item
     int m_itemSize = 2;
+    unsigned m_end = 0x10000; // the address after the stack area
     int m_firstItem = 0;    // the item in the first line, relative to the top (may be negative)
     int m_cursorItem = 0;
 
@@ -91,7 +92,8 @@ private:
     int lastFirstItem() const;
     uint16_t itemAddr(int item) const;
     unsigned readItem(int item);
-    unsigned cursorValue();
+    unsigned cursorWord();      // the little-endian word at the cursor item
+    uint16_t cursorReturnAddr(); // the return address at the cursor item
     void readData();
     void setFirstItem(int item);
     void moveCursor(int delta);

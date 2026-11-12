@@ -60,10 +60,10 @@ DbgStackView::DbgStackView(DebugSession* session, QWidget* parent)
     m_showInMemoryAction = new QAction(tr("Show value in memory"), this);
     m_showItemInMemoryAction = new QAction(tr("Show stack item in memory"), this);
     connect(m_showInCodeAction, &QAction::triggered, this, [this]() {
-        emit showInCode(uint16_t(cursorValue()));
+        emit showInCode(cursorReturnAddr());
     });
     connect(m_showInMemoryAction, &QAction::triggered, this, [this]() {
-        emit showInMemory(uint16_t(cursorValue()));
+        emit showInMemory(uint16_t(cursorWord()));
     });
     connect(m_showItemInMemoryAction, &QAction::triggered, this, [this]() {
         emit showInMemory(itemAddr(m_cursorItem));
@@ -96,10 +96,17 @@ int DbgStackView::visibleLines() const
 }
 
 
-// The last item: the stack is shown up to the end of the address space
+// The last item: the stack is shown up to the end of the stack area (-1 if the stack is empty)
 int DbgStackView::maxItem() const
 {
-    return (0x10000 - m_top) / m_itemSize - 1;
+    return m_end > m_top ? int((m_end - m_top) / m_itemSize) - 1 : -1;
+}
+
+
+// The top item can be in the first line also if the stack is shorter than the view
+int DbgStackView::lastFirstItem() const
+{
+    return std::max(0, maxItem() - visibleLines() + 1);
 }
 
 
@@ -128,9 +135,18 @@ unsigned DbgStackView::readItem(int item)
 }
 
 
-unsigned DbgStackView::cursorValue()
+// The values for "show in code/memory" are words also for byte items (6502)
+unsigned DbgStackView::cursorWord()
 {
-    return canNavigate() ? readItem(m_cursorItem) : 0;
+    CpuDebugTarget* target = m_session->getTarget();
+    uint16_t addr = itemAddr(m_cursorItem);
+    return canNavigate() ? target->readMem(addr) | (target->readMem(uint16_t(addr + 1)) << 8) : 0;
+}
+
+
+uint16_t DbgStackView::cursorReturnAddr()
+{
+    return canNavigate() ? m_session->getTarget()->getReturnAddr(itemAddr(m_cursorItem)) : 0;
 }
 
 
@@ -198,6 +214,7 @@ void DbgStackView::onStateChanged(bool newStop)
     if (top != m_top || !m_hasState) {
         m_top = top;
         m_itemSize = target->getStackItemSize();
+        m_end = target->getStackEnd();
         m_firstItem = 0;
         m_cursorItem = 0;
     }
@@ -344,7 +361,7 @@ void DbgStackView::keyPressEvent(QKeyEvent* event)
         return;
     case Qt::Key_Return:
     case Qt::Key_Enter:
-        emit showInCode(uint16_t(cursorValue()));
+        emit showInCode(cursorReturnAddr());
         return;
     default:
         break;
@@ -369,7 +386,7 @@ void DbgStackView::mouseDoubleClickEvent(QMouseEvent* event)
 {
     mousePressEvent(event);
     if (canNavigate())
-        emit showInCode(uint16_t(cursorValue()));
+        emit showInCode(cursorReturnAddr());
 }
 
 
