@@ -29,6 +29,7 @@
 #include "CpuZ80.h"
 #include "Fdc1793.h"
 #include "TapeRedirector.h"
+#include "TapePlayer.h"
 #include "CpuHook.h"
 #include "GenericModules.h"
 #include "WavReader.h"
@@ -1008,7 +1009,7 @@ bool ZxTapeInHook::hookProc()
     if (!m_isEnabled)
         return false;
 
-    if (g_emulation->getWavReader()->isPlaying())
+    if (g_emulation->getWavReader()->isWavPlaying())
         return false;
 
     if (!m_file->isOpen())
@@ -1025,27 +1026,46 @@ bool ZxTapeInHook::hookProc()
 
     uint16_t af = cpu->getAF2() & ~1; // clear C (error)
 
-    if (m_file->isOpen() && !m_file->isEof() && (m_file->isTap() || m_file->isTzx()))
+    if (m_file->isOpen() && (m_file->isTap() || m_file->isTzx()))
     {
-        int blockSize = m_file->advanceToNextBlock();
-        if (len > blockSize - 2)
-            len = blockSize - 2;
-        m_file->readByte(); // flag
-        for (int i = addr; i < addr + len; i++) {
-            uint8_t inByte = m_file->readByte();
-            if (!verify)
-                cpu->getAddrSpace()->writeByte(i, inByte);
+        ZxTapePlayer* tapePlayer = dynamic_cast<ZxTapePlayer*>(m_file->getTapePlayer());
+        if (tapePlayer) {
+            const std::vector<uint8_t>* block = tapePlayer->getFlashBlock();
+            if (!block)
+                return false;
+
+            int blockSize = block->size();
+            if (len > blockSize - 2)
+                len = blockSize - 2;
+            for (int i = addr; i < addr + len; i++)
+                if (!verify)
+                    cpu->getAddrSpace()->writeByte(i, (*block)[i - addr + 1]);
+            tapePlayer->completeFlashBlock();
+            af |= 1; // set C (success)
+            cpu->setIX((addr + len));
+        } else if (!m_file->isEof()) {
+            int blockSize = m_file->advanceToNextBlock();
+            if (blockSize >= 2) {
+                if (len > blockSize - 2)
+                    len = blockSize - 2;
+                m_file->readByte(); // flag
+                for (int i = addr; i < addr + len; i++) {
+                    uint8_t inByte = m_file->readByte();
+                    if (!verify)
+                        cpu->getAddrSpace()->writeByte(i, inByte);
+                }
+                m_file->readByte(); // CS
+                af |= 1; // set C (success)
+                cpu->setIX((addr + len));
+            }
         }
-        m_file->readByte(); // CS
-        af |= 1; // set C (success)
-        cpu->setIX((addr + len));
     }
 
     cpu->setAF((af));
 
     static_cast<Cpu8080Compatible*>(m_cpu)->ret();
 
-    if (m_file->isEof())
+    if (!m_file->getTapePlayer() && m_file->isEof())
         m_file->closeFile();
 
     return true;
@@ -1418,7 +1438,7 @@ bool ByteTapeInHook::hookProc()
     if (!m_isEnabled)
         return false;
 
-    if (g_emulation->getWavReader()->isPlaying())
+    if (g_emulation->getWavReader()->isWavPlaying())
         return false;
 
     if (!m_file->isOpen())
@@ -1431,25 +1451,46 @@ bool ByteTapeInHook::hookProc()
 
     uint16_t addr = cpu->getIX();
 
-    if (m_file->isOpen() && !m_file->isEof() && (m_file->isTap() || m_file->isTzx()))
+    if (m_file->isOpen() && (m_file->isTap() || m_file->isTzx()))
     {
-        int blockSize = m_file->advanceToNextBlock();
+        ZxTapePlayer* tapePlayer = dynamic_cast<ZxTapePlayer*>(m_file->getTapePlayer());
+        if (tapePlayer) {
+            const std::vector<uint8_t>* block = tapePlayer->getFlashBlock();
+            if (!block)
+                return false;
 
-        // ЦЕРИКОПИК algorythm
-        uint8_t first = m_file->readByte();
-        uint8_t seed = cpu->getAddrSpace()->readByte(0xfea3);
+            int blockSize = block->size();
 
-        for (int i = 0; i < blockSize - 1; i++) {
-            uint8_t bt = m_file->readByte();
-            cpu->getAddrSpace()->writeByte(addr++, ((bt ^ 0x87) + seed) ^ first);
+            // ЦЕРИКОПИК algorythm
+            uint8_t first = (*block)[0];
+            uint8_t seed = cpu->getAddrSpace()->readByte(0xfea3);
+
+            for (int i = 0; i < blockSize - 1; i++) {
+                uint8_t bt = (*block)[i + 1];
+                cpu->getAddrSpace()->writeByte(addr++, ((bt ^ 0x87) + seed) ^ first);
+            }
+
+            tapePlayer->completeFlashBlock();
+            cpu->setIX(addr + blockSize);
+        } else if (!m_file->isEof()) {
+            int blockSize = m_file->advanceToNextBlock();
+
+            // ЦЕРИКОПИК algorythm
+            uint8_t first = m_file->readByte();
+            uint8_t seed = cpu->getAddrSpace()->readByte(0xfea3);
+
+            for (int i = 0; i < blockSize - 1; i++) {
+                uint8_t bt = m_file->readByte();
+                cpu->getAddrSpace()->writeByte(addr++, ((bt ^ 0x87) + seed) ^ first);
+            }
+
+            cpu->setIX(addr + blockSize);
         }
-
-        cpu->setIX(addr + blockSize);
     }
 
     static_cast<Cpu8080Compatible*>(m_cpu)->ret();
 
-    if (m_file->isEof())
+    if (!m_file->getTapePlayer() && m_file->isEof())
         m_file->closeFile();
 
     return true;

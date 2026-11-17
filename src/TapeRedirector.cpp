@@ -1,6 +1,6 @@
-﻿/*
+/*
  *  Emu80 v. 4.x
- *  © Viktor Pykhonin <pyk@mail.ru>, 2016-2025
+ *  © Viktor Pykhonin <pyk@mail.ru>, 2016-2026
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -25,6 +25,7 @@
 #include "CloseFileHook.h" // ElapsedTimer
 
 #include "TapeRedirector.h"
+#include "TapePlayer.h"
 
 using namespace std;
 
@@ -40,6 +41,9 @@ TapeRedirector::~TapeRedirector()
         closeFile();
 
     g_emulation->getWavReader()->unlinkTapeRedirector(this);
+    g_emulation->getWavReader()->unregisterTapePlayer(m_tapePlayer);
+
+    delete m_tapePlayer;
 }
 
 
@@ -60,6 +64,12 @@ void TapeRedirector::openFile()
 {
     if (m_isOpen)
         closeFile();
+
+    if (m_tapePlayer) {
+        g_emulation->getWavReader()->unregisterTapePlayer(m_tapePlayer);
+        delete m_tapePlayer;
+        m_tapePlayer = nullptr;
+    }
 
     if (m_permanentFileName == "") {
         m_fileName = palOpenFileDialog(m_rwMode == "w" ? "Save tape file" : "Open tape file", m_filter + "|Wav Files (*.wav)|*.wav;*.WAV|CSW Files (*.csw)|*.csw;*.CSW", m_rwMode == "w", m_platform->getWindow());
@@ -84,6 +94,7 @@ void TapeRedirector::openFile()
     ext = ext.substr(0, 4);
     m_tap = (ext == ".tap" || ext == ".TAP");
     m_tzx = (ext == ".tzx" || ext == ".TZX" || ext == ".tsx" || ext == ".TSX");
+    bool isZxTape = m_tap || ext == ".tzx" || ext == ".TZX";
     ext = ext.substr(0, 3);
     m_lvt = (ext == ".lv" || ext == ".LV");
 
@@ -99,6 +110,18 @@ void TapeRedirector::openFile()
     //m_read = false;
 
     m_bytesLeftInBlock = 0;
+
+    if (m_isOpen && m_rwMode == "r" && m_playerType == "zx" && isZxTape) {
+        ZxTapePlayer* tapePlayer = new ZxTapePlayer(this);
+        m_tapePlayer = tapePlayer;
+        if (tapePlayer->start())
+            g_emulation->getWavReader()->registerTapePlayer(m_tapePlayer);
+        else {
+            delete m_tapePlayer;
+            m_tapePlayer = nullptr;
+            closeFile();
+        }
+    }
 
     updateTimer();
 }
@@ -116,6 +139,11 @@ void TapeRedirector::closeFile()
     if (m_wavWriter) {
         delete m_wavWriter;
         m_wavWriter = nullptr;
+    }
+
+    if (m_tapePlayer) {
+        g_emulation->getWavReader()->unregisterTapePlayer(m_tapePlayer);
+        m_tapePlayer->stop();
     }
 
     updateTimer();
@@ -286,6 +314,9 @@ bool TapeRedirector::setProperty(const string& propertyName, const EmuValuesList
     } else if (propertyName == "filter") {
         m_filter = values[0].asString();
         return true;
+    } else if (propertyName == "playerType") {
+        m_playerType = values[0].asString();
+        return true;
     } else if (propertyName == "timeout") {
         if (values[0].isInt()) {
             m_timeout = values[0].asInt();
@@ -316,14 +347,14 @@ string TapeRedirector::getPropertyStringValue(const string& propertyName)
 
 void TapeRedirector::updateTimer()
 {
-    if (m_timer && !m_isOpen) {
+    if (m_timer && (!m_isOpen || m_tapePlayer)) {
         m_timer->stop();
         delete m_timer;
         m_timer = nullptr;
         return;
     }
 
-     if (m_timeout == 0 || !m_isOpen)
+     if (m_timeout == 0 || !m_isOpen || m_tapePlayer)
         return;
 
     if (!m_timer)

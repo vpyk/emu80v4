@@ -1,6 +1,6 @@
 ﻿/*
  *  Emu80 v. 4.x
- *  © Viktor Pykhonin <pyk@mail.ru>, 2017-2019
+ *  © Viktor Pykhonin <pyk@mail.ru>, 2017-2026
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -27,6 +27,7 @@
 
 class WavSoundSource;
 class TapeRedirector;
+class TapePlayer;
 
 class WavReader : public EmuObject
 {
@@ -46,8 +47,12 @@ class WavReader : public EmuObject
 
         bool loadFile(const std::string& fileName, TapeRedirector* tapeRedirecotr = nullptr);
         bool chooseAndLoadFile();
-        bool isPlaying() {return m_isOpen;}
+        bool isPlaying();
+        bool isWavPlaying() {return m_isOpen;}
+        bool isTapePlayerPlaying();
         void unlinkTapeRedirector(TapeRedirector* tapeRedirecotr);
+        void registerTapePlayer(TapePlayer* tapePlayer);
+        void unregisterTapePlayer(TapePlayer* tapePlayer);
 
         bool getCurValue();
 
@@ -76,8 +81,10 @@ class WavReader : public EmuObject
         WavSoundSource* m_wavSource;
 
         TapeRedirector* m_tapeRedirector = nullptr;
+        TapePlayer* m_tapePlayer = nullptr;
 
         void reportError(const std::string& errorStr);
+        void stopTapePlayer();
         bool tryWavFormat();
         bool tryCswFormat();
         void readNextSample();

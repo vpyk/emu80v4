@@ -116,6 +116,7 @@ SOURCES += \
     Shortcuts.cpp \
     SoundMixer.cpp \
     Specialist.cpp \
+    TapePlayer.cpp \
     TapeRedirector.cpp \
     Ut88.cpp \
     Vector.cpp \
@@ -226,6 +227,7 @@ HEADERS  += \
     Shortcuts.h \
     SoundMixer.h \
     Specialist.h \
+    TapePlayer.h \
     TapeRedirector.h \
     Ut88.h \
     Vector.h \
