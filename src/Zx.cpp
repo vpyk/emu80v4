@@ -1023,6 +1023,7 @@ bool ZxTapeInHook::hookProc()
     uint16_t addr = cpu->getIX();
     uint16_t len = cpu->getDE();
     bool verify = !(cpu->getAF2() & 1);
+    uint8_t expectedFlag = cpu->getAF2() >> 8;
 
     uint16_t af = cpu->getAF2() & ~1; // clear C (error)
 
@@ -1034,21 +1035,26 @@ bool ZxTapeInHook::hookProc()
             if (!block)
                 return false;
 
-            int blockSize = block->size();
-            if (len > blockSize - 2)
-                len = blockSize - 2;
-            for (int i = addr; i < addr + len; i++)
-                if (!verify)
-                    cpu->getAddrSpace()->writeByte(i, (*block)[i - addr + 1]);
-            tapePlayer->completeFlashBlock();
-            af |= 1; // set C (success)
-            cpu->setIX((addr + len));
-        } else if (!m_file->isEof()) {
-            int blockSize = m_file->advanceToNextBlock();
-            if (blockSize >= 2) {
+            // Flag mismatch: ROM skips the block and returns with C reset
+            if ((*block)[0] != expectedFlag) {
+                tapePlayer->completeFlashBlock();
+            } else {
+                int blockSize = block->size();
                 if (len > blockSize - 2)
                     len = blockSize - 2;
-                m_file->readByte(); // flag
+                for (int i = addr; i < addr + len; i++)
+                    if (!verify)
+                        cpu->getAddrSpace()->writeByte(i, (*block)[i - addr + 1]);
+                tapePlayer->completeFlashBlock();
+                af |= 1; // set C (success)
+                cpu->setIX((addr + len));
+            }
+        } else if (!m_file->isEof()) {
+            int blockSize = m_file->advanceToNextBlock();
+            // Flag mismatch: the rest of the block is skipped by the next advanceToNextBlock()
+            if (blockSize >= 2 && m_file->readByte() == expectedFlag) {
+                if (len > blockSize - 2)
+                    len = blockSize - 2;
                 for (int i = addr; i < addr + len; i++) {
                     uint8_t inByte = m_file->readByte();
                     if (!verify)

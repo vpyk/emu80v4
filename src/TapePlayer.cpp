@@ -440,11 +440,13 @@ void ZxTapePlayer::beginDataPulse()
 
 void ZxTapePlayer::finishBlock()
 {
-    if (m_block.type == BlockType::PureTone || m_block.type == BlockType::PulseSequence) {
+    // No pause: the next block continues the pulse stream, its first pulse makes the edge
+    if (m_block.type == BlockType::PureTone || m_block.type == BlockType::PulseSequence || !m_block.pauseMs) {
         loadNextBlock();
         return;
     }
 
+    // Finish the last edge with 1 ms of the opposite level before the pause
     m_level = !m_level;
     m_stage = Stage::EndPulse;
     m_nextEdgeClock += msToTicks(1);
@@ -503,13 +505,10 @@ void ZxTapePlayer::advance()
             finishBlock();
         break;
     case Stage::EndPulse:
+        // Entered only for blocks with a non-zero pause
         m_level = false;
-        if (m_block.pauseMs) {
-            m_stage = Stage::Pause;
-            m_nextEdgeClock += msToTicks(m_block.pauseMs);
-        } else {
-            loadNextBlock();
-        }
+        m_stage = Stage::Pause;
+        m_nextEdgeClock += msToTicks(m_block.pauseMs);
         break;
     case Stage::Pause:
         loadNextBlock();
