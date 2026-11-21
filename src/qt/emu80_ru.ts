@@ -203,6 +203,34 @@
     </message>
 </context>
 <context>
+    <name>DbgFontDialog</name>
+    <message>
+        <location filename="qtDbgFontDialog.cpp"/>
+        <source>Debugger font</source>
+        <translation>Шрифт отладчика</translation>
+    </message>
+    <message>
+        <location filename="qtDbgFontDialog.cpp"/>
+        <source>Built-in (%1)</source>
+        <translation>Встроенный (%1)</translation>
+    </message>
+    <message>
+        <location filename="qtDbgFontDialog.cpp"/>
+        <source>Font:</source>
+        <translation>Шрифт:</translation>
+    </message>
+    <message>
+        <location filename="qtDbgFontDialog.cpp"/>
+        <source>Size:</source>
+        <translation>Размер:</translation>
+    </message>
+    <message>
+        <location filename="qtDbgFontDialog.cpp"/>
+        <source>Line spacing:</source>
+        <translation>Межстрочный интервал:</translation>
+    </message>
+</context>
+<context>
     <name>DbgMemFileDialog</name>
     <message>
         <location filename="qtDbgMemFile.cpp"/>
@@ -450,6 +478,11 @@
         <location filename="qtDbgWindow.cpp"/>
         <source>Show in memory</source>
         <translation>Показать в памяти</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Font...</source>
+        <translation>Шрифт...</translation>
     </message>
     <message>
         <location filename="qtDbgWindow.cpp"/>

@@ -35,9 +35,6 @@ DbgDevicesView::DbgDevicesView(DebugSession* session, QWidget* parent)
     m_content = new QWidget;
     m_content->setAutoFillBackground(true);
     m_layout = new QHBoxLayout(m_content);
-    int cw = DbgMetrics(dbgFont()).charWidth;
-    m_layout->setSpacing(cw * 3);
-    m_layout->setContentsMargins(cw, cw / 2, cw, cw / 2);
 
     m_emptyLabel = new QLabel(tr("No device information"), m_content);
     m_emptyLabel->setAlignment(Qt::AlignLeft | Qt::AlignTop);
@@ -45,6 +42,19 @@ DbgDevicesView::DbgDevicesView(DebugSession* session, QWidget* parent)
     m_layout->addStretch(1);
 
     setWidget(m_content);
+    applyFont();
+    connect(dbgFontNotifier(), &DbgFontNotifier::fontChanged, this, &DbgDevicesView::applyFont);
+}
+
+
+void DbgDevicesView::applyFont()
+{
+    QFont font = dbgFont();
+    int cw = DbgMetrics(font).charWidth;
+    m_layout->setSpacing(cw * 3);
+    m_layout->setContentsMargins(cw, cw / 2, cw, cw / 2);
+    for (Device& dev : m_devices)
+        dev.label->setFont(font);
     render();
 }
 
@@ -113,16 +123,23 @@ void DbgDevicesView::render()
     // object names without the platform prefix ("korvet.pic" -> "pic")
     std::string prefix = m_session->getPlatform()->getName() + ".";
 
+    // a paragraph per line: the line height applies to paragraphs
+    int lineSpacing = dbgFontOptions().lineSpacing;
+    QString lineStyle = "margin:0; white-space:pre;";
+    if (lineSpacing > 100)
+        lineStyle += QString(" line-height:%1%;").arg(lineSpacing);
+    auto line = [&](const QColor& color, const QString& text) {
+        return QString("<p style=\"%1 color:%2\">%3</p>").arg(lineStyle, color.name(), text.isEmpty() ? QString("&nbsp;") : text.toHtmlEscaped());
+    };
+
     for (Device& dev : m_devices) {
         std::string name = dev.name.compare(0, prefix.size(), prefix) == 0 ? dev.name.substr(prefix.size()) : dev.name;
-        QString html = QString("<pre style=\"margin:0\"><span style=\"color:%1\">%2</span>\n")
-                       .arg(colors.dimFg(stale).name(), QString::fromUtf8(name.c_str()).toHtmlEscaped());
+        QString html = line(colors.dimFg(stale), QString::fromUtf8(name.c_str()));
         for (int i = 0; i < dev.lines.size(); i++) {
             bool changed = i >= dev.prevLines.size() || dev.prevLines[i] != dev.lines[i];
             QColor color = changed && !stale ? colors.changedText : colors.fg(stale);
-            html += QString("<span style=\"color:%1\">%2</span>\n").arg(color.name(), dev.lines[i].toHtmlEscaped());
+            html += line(color, dev.lines[i]);
         }
-        html += "</pre>";
         dev.label->setText(html);
     }
 }

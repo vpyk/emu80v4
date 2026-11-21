@@ -24,6 +24,8 @@
 #include <QWidget>
 
 class QCheckBox;
+class QGridLayout;
+class QLabel;
 class QLineEdit;
 class DebugSession;
 
@@ -39,6 +41,8 @@ class DbgRegsView : public QWidget
 
 public:
     DbgRegsView(DebugSession* session, QWidget* parent = nullptr);
+
+    void applyFont();
 
 public slots:
     void onStateChanged(bool newStop);
@@ -60,6 +64,9 @@ private:
 
     DebugSession* m_session;
     std::vector<Reg> m_regs;
+    std::vector<QLabel*> m_labels;
+    QGridLayout* m_grid = nullptr;
+    std::vector<int> m_gapRows; // empty rows between the register groups
     bool m_running = true;
     bool m_hasPrev = false;     // there was a previous stop to compare with
     bool m_hasState = false;

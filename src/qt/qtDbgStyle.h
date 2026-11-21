@@ -23,6 +23,9 @@
 
 #include <QColor>
 #include <QFont>
+#include <QObject>
+#include <QString>
+#include <QStringList>
 
 class QAbstractScrollArea;
 class QContextMenuEvent;
@@ -34,13 +37,50 @@ class QRect;
 QFont dbgFont();
 
 
-// Character cell of a monospace font
+// The font options, common for all platforms (saved in the Qt settings)
+struct DbgFontOptions {
+    QString family;     // empty: the built-in font
+    int size = 10;      // points
+    int lineSpacing = 100; // percent of the font height
+
+    static const int c_minSize = 7;
+    static const int c_maxSize = 20;
+    static const int c_minLineSpacing = 100;
+    static const int c_maxLineSpacing = 150;
+};
+
+DbgFontOptions dbgFontOptions();
+QString dbgBuiltinFontFamily();
+// the installed monospace fonts except the built-in one, sorted
+QStringList dbgMonospaceFamilies();
+// the font of the options, without the line spacing
+QFont dbgCreateFont(const DbgFontOptions& options);
+// Saves the options and applies them to all debugger windows (via dbgFontNotifier)
+void dbgSetFontOptions(const DbgFontOptions& options);
+
+
+// Notifies the panels of a font or line spacing change: they take dbgFont() and
+// DbgMetrics again
+class DbgFontNotifier : public QObject
+{
+    Q_OBJECT
+
+signals:
+    void fontChanged();
+};
+
+DbgFontNotifier* dbgFontNotifier();
+
+
+// Character cell of a monospace font; the line height includes the line spacing,
+// the ascent places the text in the middle of the line
 struct DbgMetrics {
     int charWidth;
     int lineHeight;
     int ascent;
 
     explicit DbgMetrics(const QFont& font);
+    DbgMetrics(const QFont& font, int lineSpacing);
 };
 
 

@@ -288,6 +288,7 @@ DbgBreakpointsPanel::DbgBreakpointsPanel(DebugSession* session, QWidget* parent)
                              QAbstractItemView::AnyKeyPressed);
     m_table->verticalHeader()->hide();
     m_table->verticalHeader()->setDefaultSectionSize(DbgMetrics(dbgFont()).lineHeight + 6);
+    connect(dbgFontNotifier(), &DbgFontNotifier::fontChanged, this, &DbgBreakpointsPanel::applyFont);
     m_table->horizontalHeader()->setStretchLastSection(true);
     m_table->horizontalHeader()->setHighlightSections(false);
     m_table->installEventFilter(this);
@@ -313,6 +314,15 @@ DbgBreakpointsPanel::DbgBreakpointsPanel(DebugSession* session, QWidget* parent)
 
     setFocusProxy(m_table);
 
+    refresh();
+    m_table->resizeColumnsToContents();
+}
+
+
+// The address and type columns use the debugger font
+void DbgBreakpointsPanel::applyFont()
+{
+    m_table->verticalHeader()->setDefaultSectionSize(DbgMetrics(dbgFont()).lineHeight + 6);
     refresh();
     m_table->resizeColumnsToContents();
 }

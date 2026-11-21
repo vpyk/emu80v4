@@ -47,6 +47,7 @@ public:
 public slots:
     void onStateChanged(bool newStop);
     void onRunStateChanged(bool running);
+    void applyFont();
 
 protected:
     void changeEvent(QEvent* event) override;

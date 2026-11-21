@@ -38,6 +38,7 @@
 #include "qtDbgBreakpoints.h"
 #include "qtDbgStackView.h"
 #include "qtDbgDevicesView.h"
+#include "qtDbgFontDialog.h"
 #include "qtDbgStyle.h"
 #include "qtMainWindow.h"
 
@@ -127,6 +128,14 @@ void DbgWindow::restoreLayout()
     if (!state.isEmpty())
         restoreState(state, c_layoutVersion);
     settings.endGroup();
+}
+
+
+// The font of all debugger windows; the panels apply it themselves
+void DbgWindow::onFont()
+{
+    DbgFontDialog dialog(this);
+    dialog.exec();
 }
 
 
@@ -302,6 +311,7 @@ void DbgWindow::createDocks()
     memDock->raise();
 
     m_viewMenu->addSeparator();
+    m_viewMenu->addAction(tr("Font..."), this, &DbgWindow::onFont);
     m_viewMenu->addAction(tr("Reset layout"), this, &DbgWindow::onResetLayout);
 
     m_panels = {{nullptr, m_codeView}, {regsDock, m_regsView}, {stackDock, m_stackView},

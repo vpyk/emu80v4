@@ -57,6 +57,7 @@ DbgCodeView::DbgCodeView(DebugSession* session, QWidget* parent)
     : QAbstractScrollArea(parent), m_session(session)
 {
     setFont(dbgFont());
+    connect(dbgFontNotifier(), &DbgFontNotifier::fontChanged, this, &DbgCodeView::applyFont);
     setFocusPolicy(Qt::StrongFocus);
     setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
@@ -71,6 +72,18 @@ void DbgCodeView::updateFontMetrics()
     m_charWidth = metrics.charWidth;
     m_lineHeight = metrics.lineHeight;
     m_ascent = metrics.ascent;
+}
+
+
+// A new font or line spacing: the same font with another spacing doesn't send FontChange
+void DbgCodeView::applyFont()
+{
+    setFont(dbgFont());
+    updateFontMetrics();
+    buildLines();
+    syncScrollBar();
+    viewport()->update();
+    updateGeometry();
 }
 
 

@@ -48,6 +48,8 @@ DbgRegsView::DbgRegsView(DebugSession* session, QWidget* parent)
     : QWidget(parent), m_session(session)
 {
     createWidgets();
+    applyFont();
+    connect(dbgFontNotifier(), &DbgFontNotifier::fontChanged, this, &DbgRegsView::applyFont);
     onRunStateChanged(m_session->isRunning());
 }
 
@@ -55,8 +57,6 @@ DbgRegsView::DbgRegsView(DebugSession* session, QWidget* parent)
 void DbgRegsView::createWidgets()
 {
     CpuDebugTarget* target = m_session->getTarget();
-    QFont font = dbgFont();
-    DbgMetrics metrics(font);
 
     QVBoxLayout* mainLayout = new QVBoxLayout(this);
     QHBoxLayout* flagsLayout = nullptr;
@@ -81,10 +81,8 @@ void DbgRegsView::createWidgets()
         QWidget* widget;
         if (reg.digits) {
             reg.edit = new QLineEdit(this);
-            reg.edit->setFont(font);
             reg.edit->setMaxLength(reg.digits);
             reg.edit->setAlignment(Qt::AlignRight);
-            reg.edit->setFixedWidth(metrics.charWidth * (reg.digits + 2) + 6);
             QLineEdit* edit = reg.edit;
             connect(edit, &QLineEdit::editingFinished, this, [this, i]() {commitEdit(m_regs[i]);});
             edit->installEventFilter(this);
@@ -93,7 +91,6 @@ void DbgRegsView::createWidgets()
             widget = edit;
         } else {
             reg.check = new QCheckBox(QString::fromUtf8(info.name), this);
-            reg.check->setFont(font);
             connect(reg.check, &QCheckBox::clicked, this, [this, i](bool checked) {commitCheck(m_regs[i], checked);});
             widget = reg.check;
         }
@@ -108,7 +105,7 @@ void DbgRegsView::createWidgets()
         QLabel* label = nullptr;
         if (reg.edit) {
             label = new QLabel(QString::fromUtf8(info.name), this);
-            label->setFont(font);
+            m_labels.push_back(label);
             label->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
             label->setBuddy(reg.edit);
         }
@@ -120,13 +117,13 @@ void DbgRegsView::createWidgets()
     // Columns: label, field, a gap between the pairs, label, field, ..., stretch;
     // the groups are separated by an empty row.
     QGridLayout* grid = new QGridLayout;
-    grid->setHorizontalSpacing(metrics.charWidth / 2);
+    m_grid = grid;
     int row = 0;
     for (const std::vector<Cell>& cells : groups) {
         if (cells.empty())
             continue;
         if (row > 0)
-            grid->setRowMinimumHeight(row++, metrics.lineHeight / 2);
+            m_gapRows.push_back(row++);
         for (unsigned i = 0; i < cells.size(); i++) {
             int r = row + i / c_regsPerRow;
             int col = i % c_regsPerRow * 3;
@@ -138,8 +135,6 @@ void DbgRegsView::createWidgets()
         }
         row += (cells.size() + c_regsPerRow - 1) / c_regsPerRow;
     }
-    for (int i = 1; i < c_regsPerRow; i++)
-        grid->setColumnMinimumWidth(i * 3 - 1, metrics.charWidth * 2);
     grid->setColumnStretch(c_regsPerRow * 3 - 1, 1); // keep the fields together at the left
     mainLayout->addLayout(grid);
 
@@ -148,6 +143,28 @@ void DbgRegsView::createWidgets()
         mainLayout->addLayout(flagsLayout);
     }
     mainLayout->addStretch(1);
+}
+
+
+// The font and the sizes depending on it (the line spacing isn't used here)
+void DbgRegsView::applyFont()
+{
+    QFont font = dbgFont();
+    DbgMetrics metrics(font, 100);
+    for (Reg& reg : m_regs) {
+        if (reg.edit) {
+            reg.edit->setFont(font);
+            reg.edit->setFixedWidth(metrics.charWidth * (reg.digits + 2) + 6);
+        } else
+            reg.check->setFont(font);
+    }
+    for (QLabel* label : m_labels)
+        label->setFont(font);
+    m_grid->setHorizontalSpacing(metrics.charWidth / 2);
+    for (int row : m_gapRows)
+        m_grid->setRowMinimumHeight(row, metrics.lineHeight / 2);
+    for (int i = 1; i < c_regsPerRow; i++)
+        m_grid->setColumnMinimumWidth(i * 3 - 1, metrics.charWidth * 2);
 }
 
 

@@ -41,6 +41,8 @@ class DbgStackView : public QAbstractScrollArea
 public:
     DbgStackView(DebugSession* session, QWidget* parent = nullptr);
 
+    void applyFont();
+
     QSize sizeHint() const override;
 
 signals:

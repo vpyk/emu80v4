@@ -106,6 +106,7 @@ signals:
 public slots:
     void onBreakpointsChanged();
     void onStateChanged(bool newStop);
+    void applyFont();
 
 private slots:
     void onAdd();

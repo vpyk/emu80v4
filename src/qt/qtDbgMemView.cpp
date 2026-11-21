@@ -64,6 +64,7 @@ DbgMemView::DbgMemView(DebugSession* session, QWidget* parent)
     : QAbstractScrollArea(parent), m_session(session)
 {
     setFont(dbgFont());
+    connect(dbgFontNotifier(), &DbgFontNotifier::fontChanged, this, &DbgMemView::applyFont);
     setFocusPolicy(Qt::StrongFocus);
     setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
@@ -78,6 +79,19 @@ void DbgMemView::updateFontMetrics()
     m_charWidth = metrics.charWidth;
     m_lineHeight = metrics.lineHeight;
     m_ascent = metrics.ascent;
+}
+
+
+// A new font or line spacing: the same font with another spacing doesn't send FontChange
+void DbgMemView::applyFont()
+{
+    setFont(dbgFont());
+    updateFontMetrics();
+    updateLayout();
+    setTopLine(m_topLine);
+    readData();
+    viewport()->update();
+    updateGeometry();
 }
 
 
@@ -624,19 +638,13 @@ DbgMemPanel::DbgMemPanel(DebugSession* session, QWidget* parent)
         m_memoryCombo->setItemData(int(i), QString::fromUtf8(memories[i].name.c_str()), Qt::ToolTipRole);
 
     m_addrEdit = new QLineEdit(this);
-    m_addrEdit->setFont(dbgFont());
     m_addrEdit->setMaxLength(8);
-    m_addrEdit->setFixedWidth(DbgMetrics(dbgFont()).charWidth * 10 + 6);
     m_addrEdit->setToolTip(tr("Address (hex), Enter to go"));
 
     m_searchEdit = new QLineEdit(this);
-    m_searchEdit->setFont(dbgFont());
     m_searchEdit->setPlaceholderText(tr("Find"));
     m_searchEdit->setToolTip(tr("Hex bytes (C3 00 F8) or text in quotes (\"TEXT\"); "
                                 "Enter, F3 - find next, Shift-F3 - find previous"));
-    // shrinks in a narrow panel
-    m_searchEdit->setMinimumWidth(DbgMetrics(dbgFont()).charWidth * 8 + 6);
-    m_searchEdit->setMaximumWidth(DbgMetrics(dbgFont()).charWidth * 24 + 6);
 
     m_view = new DbgMemView(session, this);
 
@@ -664,9 +672,11 @@ DbgMemPanel::DbgMemPanel(DebugSession* session, QWidget* parent)
     topLayout->addWidget(m_memoryCombo);
     topLayout->addWidget(new QLabel(tr("Address:"), this));
     topLayout->addWidget(m_addrEdit);
-    topLayout->addSpacing(DbgMetrics(dbgFont()).charWidth * 2);
+    m_spacers[0] = new QSpacerItem(0, 0);
+    topLayout->addItem(m_spacers[0]);
     topLayout->addWidget(m_searchEdit, 1);
-    topLayout->addSpacing(DbgMetrics(dbgFont()).charWidth * 2);
+    m_spacers[1] = new QSpacerItem(0, 0);
+    topLayout->addItem(m_spacers[1]);
     topLayout->addWidget(m_codePageCombo);
     topLayout->addStretch(1);
 
@@ -674,6 +684,9 @@ DbgMemPanel::DbgMemPanel(DebugSession* session, QWidget* parent)
     layout->setContentsMargins(0, 0, 0, 0);
     layout->addLayout(topLayout);
     layout->addWidget(m_view, 1);
+
+    applyFont();
+    connect(dbgFontNotifier(), &DbgFontNotifier::fontChanged, this, &DbgMemPanel::applyFont);
 
     connect(m_memoryCombo, static_cast<void (QComboBox::*)(int)>(&QComboBox::currentIndexChanged),
             this, &DbgMemPanel::onMemoryChanged);
@@ -715,6 +728,24 @@ DbgMemPanel::DbgMemPanel(DebugSession* session, QWidget* parent)
     m_view->addActions({m_readBpAction, m_writeBpAction, m_accessBpAction, separator, m_showInCodeAction});
 
     updateActions();
+}
+
+
+// The fields; the dump applies the font itself
+void DbgMemPanel::applyFont()
+{
+    QFont font = dbgFont();
+    int cw = DbgMetrics(font).charWidth;
+    m_addrEdit->setFont(font);
+    m_addrEdit->setFixedWidth(cw * 10 + 6);
+    m_searchEdit->setFont(font);
+    // shrinks in a narrow panel
+    m_searchEdit->setMinimumWidth(cw * 8 + 6);
+    m_searchEdit->setMaximumWidth(cw * 24 + 6);
+    for (QSpacerItem* spacer : m_spacers)
+        spacer->changeSize(cw * 2, 0, QSizePolicy::Fixed, QSizePolicy::Minimum);
+    if (layout())
+        layout()->invalidate();
 }
 
 

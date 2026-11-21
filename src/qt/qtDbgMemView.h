@@ -28,6 +28,7 @@
 class QAction;
 class QComboBox;
 class QLineEdit;
+class QSpacerItem;
 class DebugSession;
 
 
@@ -48,6 +49,8 @@ class DbgMemView : public QAbstractScrollArea
 
 public:
     DbgMemView(DebugSession* session, QWidget* parent = nullptr);
+
+    void applyFont();
 
     void setMemory(int memory);
     int getMemory() {return m_memory;}
@@ -144,6 +147,8 @@ class DbgMemPanel : public QWidget
 public:
     DbgMemPanel(DebugSession* session, QWidget* parent = nullptr);
 
+    void applyFont();
+
     DbgMemView* getView() {return m_view;}
     void showAddress(uint16_t addr); // in the CPU address space
 
@@ -170,6 +175,7 @@ private:
     bool m_codePageChosen = false; // in the panel, else the platform's code page is shown
     QLineEdit* m_addrEdit;
     QLineEdit* m_searchEdit;
+    QSpacerItem* m_spacers[2]; // around the search field
     DbgMemView* m_view;
     QAction* m_readBpAction;
     QAction* m_writeBpAction;

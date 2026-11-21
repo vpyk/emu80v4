@@ -22,6 +22,8 @@
 #include <QFontMetrics>
 #include <QMenu>
 #include <QPalette>
+#include <QSettings>
+#include <QStringList>
 
 #include "qtDbgStyle.h"
 #include "qtDbgCompat.h"
@@ -29,36 +31,123 @@
 
 namespace {
 
-// The embedded Hack font, or the system fixed font if the font can't be loaded
-QFont createFont()
-{
-    int id = QFontDatabase::addApplicationFont(":/fonts/Hack-Regular.ttf");
-    QStringList families = id >= 0 ? QFontDatabase::applicationFontFamilies(id) : QStringList();
-    if (families.isEmpty())
-        return QFontDatabase::systemFont(QFontDatabase::FixedFont);
+const char* c_familyKey = "debugger/fontFamily";
+const char* c_sizeKey = "debugger/fontSize";
+const char* c_lineSpacingKey = "debugger/lineSpacing";
 
-    QFont font(families.first());
-    font.setStyleHint(QFont::TypeWriter);
-    font.setPointSize(10); // todo: make the size an option
-    return font;
+bool g_optionsLoaded = false;
+DbgFontOptions g_options;
+QFont g_font;
+
+void loadOptions()
+{
+    if (g_optionsLoaded)
+        return;
+    g_optionsLoaded = true;
+    QSettings settings;
+    g_options.family = settings.value(c_familyKey).toString();
+    g_options.size = qBound(DbgFontOptions::c_minSize, settings.value(c_sizeKey, 10).toInt(),
+                            DbgFontOptions::c_maxSize);
+    g_options.lineSpacing = qBound(DbgFontOptions::c_minLineSpacing, settings.value(c_lineSpacingKey, 100).toInt(),
+                                   DbgFontOptions::c_maxLineSpacing);
+    // a font that isn't installed any more
+    if (!g_options.family.isEmpty() && !dbgMonospaceFamilies().contains(g_options.family))
+        g_options.family.clear();
+    g_font = dbgCreateFont(g_options);
 }
 
 } // namespace
 
 
-QFont dbgFont()
+// The embedded Hack font, or the family of the system fixed font if it can't be loaded
+QString dbgBuiltinFontFamily()
 {
-    static QFont font = createFont();
+    static QString family;
+    if (family.isEmpty()) {
+        int id = QFontDatabase::addApplicationFont(":/fonts/Hack-Regular.ttf");
+        QStringList families = id >= 0 ? QFontDatabase::applicationFontFamilies(id) : QStringList();
+        family = families.isEmpty() ? QFontDatabase::systemFont(QFontDatabase::FixedFont).family() : families.first();
+    }
+    return family;
+}
+
+
+QStringList dbgMonospaceFamilies()
+{
+    QString builtin = dbgBuiltinFontFamily();
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    QStringList all = QFontDatabase::families();
+    auto isFixed = [](const QString& family) {return QFontDatabase::isFixedPitch(family);};
+#else
+    QFontDatabase db;
+    QStringList all = db.families();
+    auto isFixed = [&db](const QString& family) {return db.isFixedPitch(family);};
+#endif
+    QStringList res;
+    for (const QString& family : all)
+        // "@..." are the vertical variants of the CJK fonts on Windows
+        if (family != builtin && !family.startsWith('@') && isFixed(family))
+            res.append(family);
+    res.sort(Qt::CaseInsensitive);
+    return res;
+}
+
+
+QFont dbgCreateFont(const DbgFontOptions& options)
+{
+    QFont font(options.family.isEmpty() ? dbgBuiltinFontFamily() : options.family);
+    font.setStyleHint(QFont::TypeWriter);
+    font.setPointSize(options.size);
     return font;
 }
 
 
+QFont dbgFont()
+{
+    loadOptions();
+    return g_font;
+}
+
+
+DbgFontOptions dbgFontOptions()
+{
+    loadOptions();
+    return g_options;
+}
+
+
+void dbgSetFontOptions(const DbgFontOptions& options)
+{
+    loadOptions();
+    g_options = options;
+    g_font = dbgCreateFont(options);
+    QSettings settings;
+    settings.setValue(c_familyKey, options.family);
+    settings.setValue(c_sizeKey, options.size);
+    settings.setValue(c_lineSpacingKey, options.lineSpacing);
+    emit dbgFontNotifier()->fontChanged();
+}
+
+
+DbgFontNotifier* dbgFontNotifier()
+{
+    static DbgFontNotifier notifier;
+    return &notifier;
+}
+
+
 DbgMetrics::DbgMetrics(const QFont& font)
+    : DbgMetrics(font, dbgFontOptions().lineSpacing)
+{
+}
+
+
+DbgMetrics::DbgMetrics(const QFont& font, int lineSpacing)
 {
     QFontMetrics fm(font);
     charWidth = dbgTextWidth(fm, "0");
-    lineHeight = fm.height();
-    ascent = fm.ascent();
+    lineHeight = (fm.height() * lineSpacing + 50) / 100;
+    ascent = fm.ascent() + (lineHeight - fm.height()) / 2;
 }
 
 

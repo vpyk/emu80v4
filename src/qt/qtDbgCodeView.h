@@ -41,6 +41,8 @@ class DbgCodeView : public QAbstractScrollArea
 public:
     DbgCodeView(DebugSession* session, QWidget* parent = nullptr);
 
+    void applyFont();
+
     uint16_t getCursorAddr() {return m_cursorAddr;}
 
 public slots:

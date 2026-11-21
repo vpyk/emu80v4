@@ -302,6 +302,7 @@ isEmpty(NO_QT_DEBUGGER) {
         qt/qtDbgRegsView.cpp \
         qt/qtDbgMemView.cpp \
         qt/qtDbgMemFile.cpp \
+        qt/qtDbgFontDialog.cpp \
         qt/qtDbgBreakpoints.cpp \
         qt/qtDbgStackView.cpp \
         qt/qtDbgDevicesView.cpp
@@ -315,6 +316,7 @@ isEmpty(NO_QT_DEBUGGER) {
         qt/qtDbgRegsView.h \
         qt/qtDbgMemView.h \
         qt/qtDbgMemFile.h \
+        qt/qtDbgFontDialog.h \
         qt/qtDbgBreakpoints.h \
         qt/qtDbgStackView.h \
         qt/qtDbgDevicesView.h

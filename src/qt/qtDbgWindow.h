@@ -84,6 +84,7 @@ private slots:
     void onPoll();
     void onResetTicks();
     void onResetLayout();
+    void onFont();
     void onSaveMemory();
     void onLoadMemory();
 
