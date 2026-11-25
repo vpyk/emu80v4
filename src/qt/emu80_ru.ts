@@ -2150,5 +2150,10 @@
         <oldsource>Contended memory (48K &amp;&amp; 128K)</oldsource>
         <translation>Тайминги ULA (contended memory, floating bus) в 48K и 128K</translation>
     </message>
+    <message>
+        <location filename="qtZxConfig.ui" line="79"/>
+        <source>Kempston mouse</source>
+        <translation>Мышь Kempston</translation>
+    </message>
 </context>
 </TS>

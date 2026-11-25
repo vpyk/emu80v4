@@ -419,6 +419,7 @@ void ZxConfigWidget::loadConfig()
     m_defValues["CFG_GS"] = "OFF";
     m_defValues["CFG_BDI_48_128"] = "OFF";
     m_defValues["CFG_CONTENTION"] = "ON";
+    m_defValues["CFG_MOUSE"] = "OFF";
 
     optBegin();
 
@@ -427,6 +428,7 @@ void ZxConfigWidget::loadConfig()
     ui->gsCheckBox->setChecked(optLoad("CFG_GS").toString() == "ON");
     ui->bdiCheckBox->setChecked(optLoad("CFG_BDI_48_128").toString() == "ON");
     ui->contentionCheckBox->setChecked(optLoad("CFG_CONTENTION").toString() == "ON");
+    ui->mouseCheckBox->setChecked(optLoad("CFG_MOUSE").toString() == "ON");
 
     optEnd();
 }
@@ -440,6 +442,7 @@ void ZxConfigWidget::saveConfig()
     optSave("CFG_GS", ui->gsCheckBox->isChecked() ? "ON" : "OFF");
     optSave("CFG_BDI_48_128", ui->bdiCheckBox->isChecked() ? "ON" : "OFF");
     optSave("CFG_CONTENTION", ui->contentionCheckBox->isChecked() ? "ON" : "OFF");
+    optSave("CFG_MOUSE", ui->mouseCheckBox->isChecked() ? "ON" : "OFF");
 
     optEnd();
 }
@@ -451,6 +454,7 @@ void ZxConfigWidget::setDefaults()
     ui->gsCheckBox->setChecked(m_defValues["CFG_GS"] == "ON");
     ui->bdiCheckBox->setChecked(m_defValues["CFG_BDI_48_128"] == "ON");
     ui->contentionCheckBox->setChecked(m_defValues["CFG_CONTENTION"] == "ON");
+    ui->mouseCheckBox->setChecked(m_defValues["CFG_MOUSE"] == "ON");
 }
 
 
