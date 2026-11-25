@@ -91,6 +91,7 @@ ObjectFactory::ObjectFactory()
     REG_EMU_CLASS(AddrSpace);
     REG_EMU_CLASS(AddrDecoder);
     REG_EMU_CLASS(AddrSpaceMapper);
+    REG_EMU_CLASS(AddrSpaceSlicer);
     REG_EMU_CLASS(AddrSpaceShifter);
     REG_EMU_CLASS(AddrSpaceInverter);
     REG_EMU_CLASS(AddrSpaceWriteSplitter);

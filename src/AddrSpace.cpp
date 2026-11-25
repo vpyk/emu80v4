@@ -339,3 +339,58 @@ void AddrDecoder::writeByte(int addr, uint8_t value)
         }
     }
 }
+
+
+AddrSpaceSlicer::AddrSpaceSlicer(AddressableDevice* as, int pageSize)
+{
+    m_as = as;
+    m_pageSize = pageSize;
+}
+
+
+bool AddrSpaceSlicer::setProperty(const string& propertyName, const EmuValuesList& values)
+{
+    if (AddressableDevice::setProperty(propertyName, values))
+        return true;
+
+    if (propertyName == "page" && values[0].isInt()) {
+        m_curPage = values[0].asInt();
+        return true;
+    } else if (propertyName == "defaultPage" && values[0].isInt()) {
+        m_defaultPage = values[0].asInt();
+        return true;
+    }
+
+    return false;
+}
+
+
+void AddrSpaceSlicer::reset()
+{
+    m_curPage = m_defaultPage;
+}
+
+
+void AddrSpaceSlicer::setCurPage(int page)
+{
+        m_curPage = page;
+}
+
+
+void AddrSpaceSlicer::initConnections()
+{
+    AddressableDevice::initConnections();
+    REG_INPUT("page", AddrSpaceSlicer::setCurPage);
+}
+
+
+uint8_t AddrSpaceSlicer::readByte(int addr)
+{
+    return m_as->readByte(addr + m_curPage * m_pageSize);
+}
+
+
+void AddrSpaceSlicer::writeByte(int addr, uint8_t value)
+{
+    m_as->writeByte(addr + m_curPage * m_pageSize, value);
+}
