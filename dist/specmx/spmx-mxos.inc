@@ -121,7 +121,7 @@ sndSource.pit = &pit
 
 Register pageSelector
 pageSelector.defaultAddr = 3
-connect pageSelector.addr[0-1] -> lowerAddrSpace.page
+connect pageSelector.writeAddr[0-1] -> lowerAddrSpace.page
 ifndef RAMDISK_1BANK
   connect pageSelector.output[0-2] -> ramDiskAddrSpace.page
 endif

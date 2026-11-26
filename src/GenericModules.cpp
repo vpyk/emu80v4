@@ -276,8 +276,8 @@ void Register::initConnections()
     AddressableDevice::initConnections();
 
     m_output = registerOutput("output");
-    m_addrOutput = registerOutput("addr");
-    m_queryOutput = registerOutput("query");
+    m_writeAddrOutput = registerOutput("writeAddr");
+    m_readAddrOutput = registerOutput("readAddr");
     REG_INPUT("input", Register::setInput);
     REG_INDEXED_INPUT("inputBit", Register::setInputBit);
 }
@@ -288,7 +288,9 @@ void Register::reset()
     m_curInputValue = m_latching ? m_defaultOutputValue : m_defaultInputValue;
     m_curOutputValue = m_defaultOutputValue;
     m_output->setValue(m_curOutputValue); // ?
-    m_addrOutput->setValue(m_defaultAddr);
+    m_writeAddrOutput->setValue(m_defaultAddr);
+    m_readAddrOutput->setValue(m_defaultAddr);
+    //m_peekAddrOutput->setValue(m_defaultAddr);
 }
 
 
@@ -297,14 +299,14 @@ void Register::writeByte(int addr, uint8_t value)
     m_curOutputValue = value;
     if (m_latching)
         m_curInputValue = value;
-    m_addrOutput->setValue(addr);
+    m_writeAddrOutput->setValue(addr);
     m_output->setValue(m_curOutputValue);
 }
 
 
-uint8_t Register::readByte(int /*addr*/)
+uint8_t Register::readByte(int addr)
 {
-    m_queryOutput->setValue(0);
+    m_readAddrOutput->setValue(addr);
     return m_curInputValue;
 }
 

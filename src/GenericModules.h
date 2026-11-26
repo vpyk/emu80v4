@@ -149,8 +149,9 @@ private:
     uint8_t m_curOutputValue = 0;
 
     EmuOutput* m_output = nullptr;
-    EmuOutput* m_addrOutput = nullptr;
-    EmuOutput* m_queryOutput = nullptr;
+    EmuOutput* m_writeAddrOutput = nullptr;
+    EmuOutput* m_readAddrOutput = nullptr;
+    //EmuOutput* m_peekAddrOutput = nullptr;
 
     void setInput(uint8_t value);
     void setInputBit(int nBit, int value);
