@@ -1305,6 +1305,11 @@
         <source>Enable 480 px screen mode</source>
         <translation>Разрешить режим экрана 480 px</translation>
     </message>
+    <message>
+        <location filename="qtOrionConfig.ui" line="49"/>
+        <source>Mouse</source>
+        <translation>Мышь</translation>
+    </message>
 </context>
 <context>
     <name>PartnerConfigWidget</name>

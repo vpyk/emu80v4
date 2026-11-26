@@ -38,13 +38,14 @@ public:
 
     virtual void tune() {}
 
-    void tune(const QString& platform);
+    void tune(const QString& platformGroupName);
 
     static ConfigWidget* create(QString platformName);
 
 protected:
     QSettings* m_settings = nullptr;
-    QString m_platform;
+    QString m_platformName;
+    QString m_platformGroupName;
     QDir m_baseDir;
 
     QMap<QString, QString> m_defValues;
@@ -204,7 +205,9 @@ public:
     void saveConfig() override;
     void setDefaults() override;
 
-private:
+    void tune() override;
+
+    private:
     Ui::OrionConfigWidget *ui;
 };
 

@@ -123,6 +123,8 @@ ObjectFactory::ObjectFactory()
     REG_EMU_CLASS(OrionColorModeSelector);
     REG_EMU_CLASS(OrionFddControlRegister);
     REG_EMU_CLASS(OrionFddQueryRegister);
+    REG_EMU_CLASS(OrionMouse);
+    REG_EMU_CLASS(OrionMousePort);
     REG_EMU_CLASS(OrionCore);
     REG_EMU_CLASS(OrionFileLoader);
     REG_EMU_CLASS(SpecVideoRam);

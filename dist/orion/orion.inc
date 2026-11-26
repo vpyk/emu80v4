@@ -1,6 +1,14 @@
 ﻿# Файл настроек
 @OPT_FILE = "orion/orion.opt"
 
+ifndef CFG_MOUSE
+  @CFG_MOUSE = OFF
+endif
+
+if CFG_MOUSE == ON
+  define MOUSE
+endif
+
 
 
 ######## Window ########
@@ -190,6 +198,25 @@ crtRenderer.screenMemory = &ram0
 crtRenderer.colorMemory = &ram1
 screenSelector.crtRenderer = &crtRenderer
 colorModeSelector.crtRenderer = &crtRenderer
+
+# Mouse on ports F76C-F76F
+ifdef MOUSE
+  OrionMouse mouse
+
+  mouse.crtRenderer = &crtRenderer
+  # mouse.relative = yes
+  # mouse.scale = 1
+  # mouse.activityTimeout = 1000
+
+  OrionMousePort mousePort
+  mousePort.mouse = &mouse
+  ifndef Z80
+    fddSpace.range = &mousePort, 0x6C, 0x6F
+  else
+    AddrSpaceInverter invertedMousePort = &mousePort
+    fddSpace.range = &invertedMousePort, 0x6C, 0x6F
+  endif
+endif
 
 GeneralSoundSource beepSoundSource
 

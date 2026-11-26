@@ -21,7 +21,7 @@
   </property>
   <layout class="QVBoxLayout" name="verticalLayout_2">
    <item>
-    <widget class="QGroupBox" name="Z80Cord2GroupBox">
+    <widget class="QGroupBox" name="Z80Card2GroupBox">
      <property name="title">
       <string>Z80-Card II configuration</string>
      </property>
@@ -41,6 +41,13 @@
        </widget>
       </item>
      </layout>
+    </widget>
+   </item>
+   <item>
+    <widget class="QCheckBox" name="mouseCheckBox">
+     <property name="text">
+      <string>Mouse</string>
+     </property>
     </widget>
    </item>
    <item>
