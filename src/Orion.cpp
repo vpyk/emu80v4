@@ -431,6 +431,7 @@ uint8_t OrionFddQueryRegister::readByte(int)
     return (m_fdc->getDrq() ? 0 : 1) | (m_fdc->getIrq() ? 0 : 0x80);
 }
 
+
 bool OrionFddQueryRegister::setProperty(const string& propertyName, const EmuValuesList& values)
 {
     if (AddressableDevice::setProperty(propertyName, values))
@@ -544,6 +545,14 @@ OrionMouse::OrionMouse()
 }
 
 
+void OrionMouse::initConnections()
+{
+    MouseDevice::initConnections();
+    REG_INPUT("addr", OrionMouse::setAddr);
+    REG_OUTPUT("data", m_dataOutput);
+}
+
+
 void OrionMouse::reset()
 {
     MouseDevice::reset();
@@ -617,21 +626,7 @@ string OrionMouse::getMouseInfoExt()
 }
 
 
-bool OrionMousePort::setProperty(const string& propertyName, const EmuValuesList& values)
+void OrionMouse::setAddr(int addr)
 {
-    if (AddressableDevice::setProperty(propertyName, values))
-        return true;
-
-    if (propertyName == "mouse") {
-        m_mouse = static_cast<OrionMouse*>(g_emulation->findObject(values[0].asString()));
-        return true;
-    }
-
-    return false;
-}
-
-
-uint8_t OrionMousePort::readByte(int addr)
-{
-    return m_mouse ? m_mouse->readByte(addr) : 0xFF;
+    m_dataOutput->setValue(readByte(addr));
 }

@@ -234,10 +234,10 @@ class OrionMouse : public MouseDevice
     public:
         OrionMouse();
 
+        void initConnections() override;
+
         void reset() override;
         bool setProperty(const std::string& propertyName, const EmuValuesList& values) override;
-
-        uint8_t readByte(int addr);
 
         static EmuObject* create(const EmuValuesList&) {return new OrionMouse();}
 
@@ -250,21 +250,11 @@ class OrionMouse : public MouseDevice
         OrionRenderer* m_renderer = nullptr;
         uint8_t m_x = 0;
         uint8_t m_y = 0;
-};
 
+        uint8_t readByte(int addr);
 
-class OrionMousePort : public AddressableDevice
-{
-    public:
-        bool setProperty(const std::string& propertyName, const EmuValuesList& values) override;
-
-        void writeByte(int, uint8_t) override {}
-        uint8_t readByte(int addr) override;
-
-        static EmuObject* create(const EmuValuesList&) {return new OrionMousePort();}
-
-    private:
-        OrionMouse* m_mouse = nullptr;
+        EmuOutput* m_dataOutput = nullptr;
+        void setAddr(int addr);
 };
 
 

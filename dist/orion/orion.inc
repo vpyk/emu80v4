@@ -208,14 +208,15 @@ ifdef MOUSE
   # mouse.scale = 1
   # mouse.activityTimeout = 1000
 
-  OrionMousePort mousePort
-  mousePort.mouse = &mouse
+  Register mousePorts
   ifndef Z80
-    fddSpace.range = &mousePort, 0x6C, 0x6F
+      connect mousePorts.readAddr[0-1] -> mouse.addr
   else
-    AddrSpaceInverter invertedMousePort = &mousePort
-    fddSpace.range = &invertedMousePort, 0x6C, 0x6F
+      connect ~mousePorts.readAddr[0-1] -> mouse.addr
   endif
+  connect mouse.data -> mousePorts.input
+  
+  fddSpace.range = &mousePorts, 0x6C, 0x6F
 endif
 
 GeneralSoundSource beepSoundSource
