@@ -201,6 +201,9 @@ class FdImage : public DiskImage
 
         static EmuObject* create(const EmuValuesList& parameters) {return new FdImage(parameters[0].asInt(), parameters[1].asInt(), parameters[2].asInt(), parameters[3].asInt());} // add check!
 
+    protected:
+        bool openStorage(const std::string& fileName) override;
+
     private:
         int m_nTracks;
         int m_nHeads;

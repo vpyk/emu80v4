@@ -247,6 +247,8 @@
 		<Unit filename="RkTapeHooks.h" />
 		<Unit filename="Rtc14818.cpp" />
 		<Unit filename="Rtc14818.h" />
+		<Unit filename="Scl.cpp" />
+		<Unit filename="Scl.h" />
 		<Unit filename="SdAdapters.cpp" />
 		<Unit filename="SdAdapters.h" />
 		<Unit filename="SdCard.cpp" />

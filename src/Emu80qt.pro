@@ -111,6 +111,7 @@ SOURCES += \
     RkSdController.cpp \
     RkTapeHooks.cpp \
     Rtc14818.cpp \
+    Scl.cpp \
     SdAdapters.cpp \
     SdCard.cpp \
     Shortcuts.cpp \
@@ -221,6 +222,7 @@ HEADERS  += \
     RkSdController.h \
     RkTapeHooks.h \
     Rtc14818.h \
+    Scl.h \
     SdAdapters.h \
     SdCard.h \
     Shortcuts.h \

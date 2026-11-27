@@ -16,12 +16,15 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include <cstring>
+
 #include "Pal.h"
 #include "Globals.h"
 #include "DiskImage.h"
 #include "Emulation.h"
 #include "Platform.h"
 #include "EmuWindow.h"
+#include "Scl.h"
 
 using namespace std;
 
@@ -124,6 +127,38 @@ void RamStorage::write8(uint8_t value)
 }
 
 
+// Читает образ SCL и собирает из него образ TRD
+static bool readSclImage(const string& fileName, vector<uint8_t>& trdImage)
+{
+    const int64_t MAX_SCL_SIZE = 8 * 1024 * 1024;
+
+    PalFile file;
+    if (!file.open(fileName.c_str(), "r"))
+        return false;
+
+    int64_t size = file.getSize();
+    if (size < SCL_HEADER_LEN || size > MAX_SCL_SIZE)
+        return false;
+
+    // Сначала проверяем сигнатуру, чтобы не читать целиком образы других форматов
+    uint8_t header[SCL_HEADER_LEN];
+    file.seek(0);
+    for (int i = 0; i < SCL_HEADER_LEN; i++)
+        header[i] = file.read8();
+
+    if (!sclIsImage(header, SCL_HEADER_LEN))
+        return false;
+
+    vector<uint8_t> data;
+    data.resize(size_t(size));
+    memcpy(&data[0], header, SCL_HEADER_LEN);
+    for (int64_t i = SCL_HEADER_LEN; i < size; i++)
+        data[size_t(i)] = file.read8();
+
+    return sclToTrd(&data[0], int(size), trdImage);
+}
+
+
 //////// Образ диска
 
 DiskImage::DiskImage()
@@ -221,6 +256,11 @@ int64_t DiskImage::getSize()
 
 void DiskImage::setWriteMode(DiskWriteMode mode)
 {
+    if (isOpen() && !m_storage->isFileBacked()) {
+        m_writeMode = DWM_SESSION;
+        return;
+    }
+
     if (m_writeMode == mode)
         return;
 
@@ -371,6 +411,27 @@ FdImage::FdImage(int nTracks, int nHeads, int nSectors, int sectorSize)
     m_curHead = 0;
     m_curSector = 0;
     m_curSectorOffset = m_sectorSize; // >= sectorSize
+}
+
+
+bool FdImage::openStorage(const string& fileName)
+{
+    // Образы SCL преобразуются в TRD, поддерживается только геометрия TR-DOS
+    if (m_nTracks == 80 && m_nHeads == 2 && m_nSectors == 16 && m_sectorSize == 256) {
+        vector<uint8_t> trdImage;
+        if (readSclImage(fileName, trdImage)) {
+            closeStorage();
+            RamStorage* storage = new RamStorage();
+            storage->assign(trdImage);
+            m_storage = storage;
+            // SCL преобразуется в оперативный TRD-образ и не сохраняется обратно
+            // в исходный файл.
+            m_writeMode = DWM_SESSION;
+            return true;
+        }
+    }
+
+    return DiskImage::openStorage(fileName);
 }
 
 
