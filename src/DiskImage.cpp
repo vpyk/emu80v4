@@ -1,6 +1,6 @@
 ﻿/*
  *  Emu80 v. 4.x
- *  © Viktor Pykhonin <pyk@mail.ru>, 2017-2023
+ *  © Viktor Pykhonin <pyk@mail.ru>, 2017-2026
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -25,6 +25,102 @@
 
 using namespace std;
 
+
+//////// Носители образа диска
+
+bool FileStorage::open(const string& fileName, const string& mode)
+{
+    return m_file.open(fileName.c_str(), mode);
+}
+
+
+bool CowStorage::open(const string& fileName)
+{
+    close();
+
+    if (!m_file.open(fileName.c_str(), "r"))
+        return false;
+
+    m_size = m_file.getSize();
+    return true;
+}
+
+
+void CowStorage::close()
+{
+    m_file.close();
+    m_blocks.clear();
+    m_size = 0;
+    m_pos = 0;
+    m_filePos = -1;
+}
+
+
+uint8_t CowStorage::read8()
+{
+    int pos = m_pos++;
+    if (!m_file.isOpen() || pos < 0 || pos >= m_size)
+        return 0;
+
+    auto block = m_blocks.find(pos / BLOCK_SIZE);
+    if (block != m_blocks.end())
+        return block->second[pos % BLOCK_SIZE];
+
+    if (m_filePos != pos) {
+        m_file.seek(pos);
+        m_filePos = pos;
+    }
+    uint8_t value = m_file.read8();
+    m_filePos = pos + 1;
+
+    return value;
+}
+
+
+void CowStorage::write8(uint8_t value)
+{
+    int pos = m_pos++;
+    if (!m_file.isOpen() || pos < 0 || pos >= m_size)
+        return;
+
+    touchedBlock(pos / BLOCK_SIZE)[pos % BLOCK_SIZE] = value;
+}
+
+
+vector<uint8_t>& CowStorage::touchedBlock(int blockNum)
+{
+    vector<uint8_t>& block = m_blocks[blockNum];
+
+    if (block.empty()) {
+        block.resize(BLOCK_SIZE, 0);
+        int base = blockNum * BLOCK_SIZE;
+        m_file.seek(base);
+        for (int i = 0; i < BLOCK_SIZE && base + i < m_size; i++)
+            block[i] = m_file.read8();
+        m_filePos = -1; // позиция файла больше не соответствует m_pos
+    }
+
+    return block;
+}
+
+
+uint8_t RamStorage::read8()
+{
+    int pos = m_pos++;
+    return pos >= 0 && pos < int(m_data.size()) ? m_data[pos] : 0;
+}
+
+
+void RamStorage::write8(uint8_t value)
+{
+    int pos = m_pos++;
+    if (pos >= 0 && pos < int(m_data.size()))
+        m_data[pos] = value;
+}
+
+
+//////// Образ диска
+
 DiskImage::DiskImage()
 {
     //
@@ -33,36 +129,65 @@ DiskImage::DiskImage()
 
 DiskImage::~DiskImage()
 {
-    if (m_file.isOpen())
-        m_file.close();
+    closeStorage();
+}
+
+
+void DiskImage::closeStorage()
+{
+    delete m_storage;
+    m_storage = nullptr;
+}
+
+
+bool DiskImage::openStorage(const string& fileName)
+{
+    closeStorage();
+
+    if (m_writeMode == DWM_SESSION) {
+        CowStorage* storage = new CowStorage();
+        if (storage->open(fileName)) {
+            m_storage = storage;
+            return true;
+        }
+        delete storage;
+        return false;
+    }
+
+    FileStorage* storage = new FileStorage();
+    if (storage->open(fileName, m_writeMode == DWM_READ_ONLY ? "r" : "r+")) {
+        m_storage = storage;
+        return true;
+    }
+
+    delete storage;
+    return false;
 }
 
 
 bool DiskImage::assignFileName(string fileName)
 {
-    if (m_file.isOpen() && fileName == m_fileName)
+    if (isOpen() && fileName == m_fileName)
         return true;
 
-    m_file.close();
+    closeStorage();
 
     if (!fileName.empty()) {
         m_fileName = palMakeFullFileName(fileName);
-        m_file.open(m_fileName.c_str(), m_isWriteProtected ? "r" : "r+");
+        if (!openStorage(m_fileName))
+            m_fileName = "";
     }
-
-    if (!m_file.isOpen())
-        m_fileName = "";
 
     reset();
 
     if (m_owner) {
-        if (m_file.isOpen())
+        if (isOpen())
             m_owner->notify(this, DISKIMAGE_NOTIFY_FILEOPENED);
         else
             m_owner->notify(this, DISKIMAGE_NOTIFY_FILECLOSED);
     }
 
-    return m_file.isOpen();
+    return isOpen();
 }
 
 
@@ -77,70 +202,71 @@ void DiskImage::chooseFile()
 
 void DiskImage::close()
 {
-    if (m_file.isOpen())
-        m_file.close();
+    if (isOpen())
+        m_storage->close();
 }
 
 
 int64_t DiskImage::getSize()
 {
-    return m_file.getSize();
+    return m_storage ? m_storage->getSize() : 0;
 }
 
 
-void DiskImage::setWriteProtection(bool isWriteProtected)
+void DiskImage::setWriteMode(DiskWriteMode mode)
 {
-    bool reopen = m_file.isOpen() && (m_isWriteProtected != isWriteProtected);
+    if (m_writeMode == mode)
+        return;
 
-    m_isWriteProtected = isWriteProtected;
+    m_writeMode = mode;
 
-    if (reopen) {
-        int pos = m_file.getPos();
-        m_file.close();
-        assignFileName(m_fileName);
-        if (m_file.isOpen())
-            m_file.seek(pos);
+    // Образ переоткрывается в новом режиме, несохраненные изменения отбрасываются
+    if (isOpen() && m_storage->isFileBacked()) {
+        string fileName = m_fileName;
+        closeStorage();
+        assignFileName(fileName);
     }
 }
 
 
 bool DiskImage::getWriteProtectStatus()
 {
-    return m_isWriteProtected;
+    return m_writeMode == DWM_READ_ONLY;
 }
 
 
 void DiskImage::setCurOffset(int offset)
 {
-    m_file.seek(offset);
+    if (m_storage)
+        m_storage->seek(offset);
 }
 
 
 bool DiskImage::read(uint8_t* buf, int len)
 {
-    if (!m_file.isOpen())
+    if (!isOpen())
         return false;
     for (int i = 0; i < len; i++)
-        buf[i] = m_file.read8();
+        buf[i] = m_storage->read8();
     return true;
 }
 
 
 bool DiskImage::write(uint8_t* buf, int len)
 {
-    if (!m_file.isOpen() || m_isWriteProtected)
+    if (!isOpen() || m_writeMode == DWM_READ_ONLY)
         return false;
     for (int i = 0; i < len; i++)
-        m_file.write8(buf[i]);
+        m_storage->write8(buf[i]);
     return true;
 }
 
 
 uint8_t DiskImage::read8()
 {
-    if (!m_file.isOpen())
+    if (!isOpen())
         return 0;
-    return m_file.read8();
+    return m_storage->read8();
 }
 
 
@@ -163,11 +289,29 @@ bool DiskImage::setProperty(const string& propertyName, const EmuValuesList& val
     } else if (propertyName == "label") {
         m_label = values[0].asString();
         return true;
+    } else if (propertyName == "writeMode") {
+        DiskWriteMode mode;
+        if (values[0].asString() == "rw")
+            mode = DWM_READ_WRITE;
+        else if (values[0].asString() == "ro")
+            mode = DWM_READ_ONLY;
+        else if (values[0].asString() == "session")
+            mode = DWM_SESSION;
+        else
+            return false;
+        m_writeModeDefined = true;
+        setWriteMode(mode);
+        return true;
     } else if (propertyName == "readOnly") {
+        // Устаревшее свойство, не применяется, если writeMode уже задан
+        if (m_writeModeDefined)
+            return true;
         if (values[0].asString() == "yes")
-            setWriteProtection(true);
+            setWriteMode(DWM_READ_ONLY);
         else if (values[0].asString() == "no")
-            setWriteProtection(false);
+            setWriteMode(DWM_READ_WRITE);
+        else
+            return false;
         return true;
     } else if (propertyName == "autoMount") {
         if (values[0].asString() == "yes") {
@@ -193,10 +337,12 @@ string DiskImage::getPropertyStringValue(const string& propertyName)
 
     if (propertyName == "label")
         return m_label;
-    else if (propertyName == "fileName" && m_file.isOpen())
+    else if (propertyName == "fileName" && isOpen())
         return m_fileName;
     else if (propertyName == "permanentFileName")
         return m_permanentFileName;
+    else if (propertyName == "writeMode")
+        return m_writeMode == DWM_READ_ONLY ? "ro" : (m_writeMode == DWM_SESSION ? "session" : "rw");
     else if (propertyName == "readOnly")
         return getWriteProtectStatus() ? "yes" : "no";
     else if (propertyName == "autoMount")
@@ -212,7 +358,6 @@ FdImage::FdImage(int nTracks, int nHeads, int nSectors, int sectorSize)
     m_nHeads = nHeads;
     m_nSectors = nSectors;
     m_sectorSize = sectorSize;
-    m_isWriteProtected = false;
 
     m_curTrack = 0;
     m_curHead = 0;
@@ -232,46 +377,46 @@ void FdImage::reset()
 
 uint8_t FdImage::readNextByte()
 {
-    if (!m_file.isOpen())
+    if (!isOpen())
         return 0;
     if (m_curSectorOffset == 0)
         seek(0);
     ++m_curSectorOffset;
-    return m_file.read8();
+    return m_storage->read8();
 }
 
 
 uint8_t FdImage::readByte(int offset)
 {
-    if (!m_file.isOpen())
+    if (!isOpen())
         return 0;
     seek(offset);
-    return m_file.read8();
+    return m_storage->read8();
 }
 
 void FdImage::writeNextByte(uint8_t bt)
 {
-    if (!m_file.isOpen() || m_isWriteProtected)
+    if (!isOpen() || m_writeMode == DWM_READ_ONLY)
         return;
     if (m_curSectorOffset == 0)
         seek(0);
-    m_file.write8(bt);
+    m_storage->write8(bt);
     ++m_curSectorOffset;
 }
 
 
 void FdImage::writeByte(int offset, uint8_t bt)
 {
-    if (!m_file.isOpen() || m_isWriteProtected)
+    if (!isOpen() || m_writeMode == DWM_READ_ONLY)
         return;
     seek(offset);
-    m_file.write8(bt);
+    m_storage->write8(bt);
 }
 
 
 bool FdImage::getReadyStatus()
 {
-    return (m_file.isOpen()) && (m_curSectorOffset < m_sectorSize);
+    return isOpen() && (m_curSectorOffset < m_sectorSize);
 }
 
 
@@ -304,6 +449,7 @@ int FdImage::readSectorAddress()
 void FdImage::seek(int offset = 0)
 {
     int ofs = offset + (m_curSector + (m_curHead + m_curTrack * m_nHeads) * m_nSectors) * m_sectorSize;
-    m_file.seek(ofs);
+    if (m_storage)
+        m_storage->seek(ofs);
     m_curSectorOffset = offset;
 }
