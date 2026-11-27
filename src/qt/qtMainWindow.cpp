@@ -667,14 +667,11 @@ void MainWindow::createActions()
     m_diskAUnmountAction = new QAction(tr("Unmount"), this);
     m_diskAMenu->addAction(m_diskAUnmountAction);
     m_diskAMenu->addSeparator();
-    m_diskAReadOnlyAction = new QAction(tr("Read only"), this);
-    m_diskAReadOnlyAction->setCheckable(true);
-    m_diskAMenu->addAction(m_diskAReadOnlyAction);
+    m_diskAWriteModeMenu = createWriteModeMenu(m_diskAMenu, ".diskA");
     m_diskAAutoMountAction = new QAction(tr("Auto mount on startup"), this);
     m_diskAAutoMountAction->setCheckable(true);
     m_diskAMenu->addAction(m_diskAAutoMountAction);
     connect(m_diskAUnmountAction, SIGNAL(triggered()), this, SLOT(onUnmountDiskA()));
-    connect(m_diskAReadOnlyAction, SIGNAL(triggered()), this, SLOT(onReadOnlyDiskA()));
     connect(m_diskAAutoMountAction, SIGNAL(triggered()), this, SLOT(onAutoMountDiskA()));
 
 
@@ -704,14 +701,11 @@ void MainWindow::createActions()
     m_diskBUnmountAction = new QAction(tr("Unmount"), this);
     m_diskBMenu->addAction(m_diskBUnmountAction);
     m_diskBMenu->addSeparator();
-    m_diskBReadOnlyAction = new QAction(tr("Read only"), this);
-    m_diskBReadOnlyAction->setCheckable(true);
-    m_diskBMenu->addAction(m_diskBReadOnlyAction);
+    m_diskBWriteModeMenu = createWriteModeMenu(m_diskBMenu, ".diskB");
     m_diskBAutoMountAction = new QAction(tr("Auto mount on startup"), this);
     m_diskBAutoMountAction->setCheckable(true);
     m_diskBMenu->addAction(m_diskBAutoMountAction);
     connect(m_diskBUnmountAction, SIGNAL(triggered()), this, SLOT(onUnmountDiskB()));
-    connect(m_diskBReadOnlyAction, SIGNAL(triggered()), this, SLOT(onReadOnlyDiskB()));
     connect(m_diskBAutoMountAction, SIGNAL(triggered()), this, SLOT(onAutoMountDiskB()));
 
     m_diskBMenu->addSeparator();
@@ -740,14 +734,11 @@ void MainWindow::createActions()
     m_diskCUnmountAction = new QAction(tr("Unmount"), this);
     m_diskCMenu->addAction(m_diskCUnmountAction);
     m_diskCMenu->addSeparator();
-    m_diskCReadOnlyAction = new QAction(tr("Read only"), this);
-    m_diskCReadOnlyAction->setCheckable(true);
-    m_diskCMenu->addAction(m_diskCReadOnlyAction);
+    m_diskCWriteModeMenu = createWriteModeMenu(m_diskCMenu, ".diskC");
     m_diskCAutoMountAction = new QAction(tr("Auto mount on startup"), this);
     m_diskCAutoMountAction->setCheckable(true);
     m_diskCMenu->addAction(m_diskCAutoMountAction);
     connect(m_diskCUnmountAction, SIGNAL(triggered()), this, SLOT(onUnmountDiskC()));
-    connect(m_diskCReadOnlyAction, SIGNAL(triggered()), this, SLOT(onReadOnlyDiskC()));
     connect(m_diskCAutoMountAction, SIGNAL(triggered()), this, SLOT(onAutoMountDiskC()));
 
     m_diskCMenu->addSeparator();
@@ -776,14 +767,11 @@ void MainWindow::createActions()
     m_diskDUnmountAction = new QAction(tr("Unmount"), this);
     m_diskDMenu->addAction(m_diskDUnmountAction);
     m_diskDMenu->addSeparator();
-    m_diskDReadOnlyAction = new QAction(tr("Read only"), this);
-    m_diskDReadOnlyAction->setCheckable(true);
-    m_diskDMenu->addAction(m_diskDReadOnlyAction);
+    m_diskDWriteModeMenu = createWriteModeMenu(m_diskDMenu, ".diskD");
     m_diskDAutoMountAction = new QAction(tr("Auto mount on startup"), this);
     m_diskDAutoMountAction->setCheckable(true);
     m_diskDMenu->addAction(m_diskDAutoMountAction);
     connect(m_diskDUnmountAction, SIGNAL(triggered()), this, SLOT(onUnmountDiskD()));
-    connect(m_diskDReadOnlyAction, SIGNAL(triggered()), this, SLOT(onReadOnlyDiskD()));
     connect(m_diskDAutoMountAction, SIGNAL(triggered()), this, SLOT(onAutoMountDiskD()));
 
     m_diskDMenu->addSeparator();
@@ -819,14 +807,11 @@ void MainWindow::createActions()
     m_hddUnmountAction = new QAction(tr("Unmount"), this);
     m_hddMenu->addAction(m_hddUnmountAction);
     m_hddMenu->addSeparator();
-    m_hddReadOnlyAction = new QAction(tr("Read only"), this);
-    m_hddReadOnlyAction->setCheckable(true);
-    m_hddMenu->addAction(m_hddReadOnlyAction);
+    m_hddWriteModeMenu = createWriteModeMenu(m_hddMenu, ".hdd");
     m_hddAutoMountAction = new QAction(tr("Auto mount on startup"), this);
     m_hddAutoMountAction->setCheckable(true);
     m_hddMenu->addAction(m_hddAutoMountAction);
     connect(m_hddUnmountAction, SIGNAL(triggered()), this, SLOT(onUnmountHdd()));
-    connect(m_hddReadOnlyAction, SIGNAL(triggered()), this, SLOT(onReadOnlyHdd()));
     connect(m_hddAutoMountAction, SIGNAL(triggered()), this, SLOT(onAutoMountHdd()));
 
     m_hddMenu->addSeparator();
@@ -1833,6 +1818,42 @@ void MainWindow::createActions()
     connect(resetAllAction, SIGNAL(triggered()), this, SLOT(onResetAll()));
     settingsMenu->addSeparator();
     settingsMenu->addMenu(resetMenu);
+}
+
+
+// Создает подменю режима записи образа для привода, driveProperty - имя свойства
+// объекта платформы, например ".diskA"
+QMenu* MainWindow::createWriteModeMenu(QMenu* parentMenu, const QString& driveProperty)
+{
+    QMenu* menu = new QMenu(tr("Write mode"), parentMenu);
+
+    QActionGroup* group = new QActionGroup(this);
+    group->setProperty("driveProperty", driveProperty);
+
+    const QString modes[3] = {QString("rw"), QString("ro"), QString("session")};
+    const QString titles[3] = {tr("Read and write"), tr("Read only"), tr("Write, do not save")};
+
+    for (int i = 0; i < 3; i++) {
+        QAction* action = new QAction(titles[i], group);
+        action->setCheckable(true);
+        action->setData(modes[i]);
+        menu->addAction(action);
+        connect(action, SIGNAL(triggered()), this, SLOT(onWriteMode()));
+    }
+
+    parentMenu->addMenu(menu);
+
+    return menu;
+}
+
+
+void MainWindow::updateWriteModeMenu(QMenu* menu, const QString& mode)
+{
+    if (!menu)
+        return;
+
+    for (QAction* action : menu->actions())
+        action->setChecked(action->data().toString() == mode);
 }
 
 
@@ -2901,10 +2922,15 @@ void MainWindow::onUnmountDiskA()
 }
 
 
-void MainWindow::onReadOnlyDiskA()
+void MainWindow::onWriteMode()
 {
-    bool readOnly = m_diskAReadOnlyAction->isChecked();
-    emuSetPropertyValue(m_palWindow->getPlatformObjectName() + ".diskA", "readOnly", readOnly ? "yes" : "no");
+    QAction* action = qobject_cast<QAction*>(sender());
+    if (!action || !action->actionGroup())
+        return;
+
+    std::string driveProperty = action->actionGroup()->property("driveProperty").toString().toStdString();
+    std::string mode = action->data().toString().toStdString();
+    emuSetPropertyValue(m_palWindow->getPlatformObjectName() + driveProperty, "writeMode", mode);
     updateConfig();
     saveConfig();
 }
@@ -2947,15 +2973,6 @@ void MainWindow::onUnmountDiskB()
 }
 
 
-void MainWindow::onReadOnlyDiskB()
-{
-    bool readOnly = m_diskBReadOnlyAction->isChecked();
-    emuSetPropertyValue(m_palWindow->getPlatformObjectName() + ".diskB", "readOnly", readOnly ? "yes" : "no");
-    updateConfig();
-    saveConfig();
-}
-
-
 void MainWindow::onDiskBLastFiles()
 {
     QAction* action = (QAction*)sender();
@@ -2988,15 +3005,6 @@ void MainWindow::onDiskC()
 void MainWindow::onUnmountDiskC()
 {
     emuSetPropertyValue(m_palWindow->getPlatformObjectName() + ".diskC", "fileName", "");
-    updateConfig();
-    saveConfig();
-}
-
-
-void MainWindow::onReadOnlyDiskC()
-{
-    bool readOnly = m_diskCReadOnlyAction->isChecked();
-    emuSetPropertyValue(m_palWindow->getPlatformObjectName() + ".diskC", "readOnly", readOnly ? "yes" : "no");
     updateConfig();
     saveConfig();
 }
@@ -3039,15 +3047,6 @@ void MainWindow::onUnmountDiskD()
 }
 
 
-void MainWindow::onReadOnlyDiskD()
-{
-    bool readOnly = m_diskDReadOnlyAction->isChecked();
-    emuSetPropertyValue(m_palWindow->getPlatformObjectName() + ".diskD", "readOnly", readOnly ? "yes" : "no");
-    updateConfig();
-    saveConfig();
-}
-
-
 void MainWindow::onDiskDLastFiles()
 {
     QAction* action = (QAction*)sender();
@@ -3080,15 +3079,6 @@ void MainWindow::onHdd()
 void MainWindow::onUnmountHdd()
 {
     emuSetPropertyValue(m_palWindow->getPlatformObjectName() + ".hdd", "fileName", "");
-    updateConfig();
-    saveConfig();
-}
-
-
-void MainWindow::onReadOnlyHdd()
-{
-    bool readOnly = m_hddReadOnlyAction->isChecked();
-    emuSetPropertyValue(m_palWindow->getPlatformObjectName() + ".hdd", "readOnly", readOnly ? "yes" : "no");
     updateConfig();
     saveConfig();
 }
@@ -3557,8 +3547,8 @@ void MainWindow::updateActions()
             m_diskAMenuAction->setIcon(m_diskAOnIcon);
         }
     }
-    val = emuGetPropertyValue(platform + "diskA", "readOnly");
-    m_diskAReadOnlyAction->setChecked(val == "yes");
+    val = emuGetPropertyValue(platform + "diskA", "writeMode");
+    updateWriteModeMenu(m_diskAWriteModeMenu, QString::fromUtf8(val.c_str()));
     val = emuGetPropertyValue(platform + "diskA", "autoMount");
     m_diskAAutoMountAction->setChecked(val == "yes");
 
@@ -3579,8 +3569,8 @@ void MainWindow::updateActions()
             m_diskBMenuAction->setIcon(m_diskBOnIcon);
         }
     }
-    val = emuGetPropertyValue(platform + "diskB", "readOnly");
-    m_diskBReadOnlyAction->setChecked(val == "yes");
+    val = emuGetPropertyValue(platform + "diskB", "writeMode");
+    updateWriteModeMenu(m_diskBWriteModeMenu, QString::fromUtf8(val.c_str()));
     val = emuGetPropertyValue(platform + "diskB", "autoMount");
     m_diskBAutoMountAction->setChecked(val == "yes");
 
@@ -3601,8 +3591,8 @@ void MainWindow::updateActions()
             m_diskCMenuAction->setIcon(m_diskCOnIcon);
         }
     }
-    val = emuGetPropertyValue(platform + "diskC", "readOnly");
-    m_diskCReadOnlyAction->setChecked(val == "yes");
+    val = emuGetPropertyValue(platform + "diskC", "writeMode");
+    updateWriteModeMenu(m_diskCWriteModeMenu, QString::fromUtf8(val.c_str()));
     val = emuGetPropertyValue(platform + "diskC", "autoMount");
     m_diskCAutoMountAction->setChecked(val == "yes");
 
@@ -3623,8 +3613,8 @@ void MainWindow::updateActions()
             m_diskDMenuAction->setIcon(m_diskDOnIcon);
         }
     }
-    val = emuGetPropertyValue(platform + "diskD", "readOnly");
-    m_diskDReadOnlyAction->setChecked(val == "yes");
+    val = emuGetPropertyValue(platform + "diskD", "writeMode");
+    updateWriteModeMenu(m_diskDWriteModeMenu, QString::fromUtf8(val.c_str()));
     val = emuGetPropertyValue(platform + "diskD", "autoMount");
     m_diskDAutoMountAction->setChecked(val == "yes");
 
@@ -3653,8 +3643,8 @@ void MainWindow::updateActions()
             m_hddMenuAction->setIcon(m_hddOnIcon);
         }
     }
-    val = emuGetPropertyValue(platform + "hdd", "readOnly");
-    m_hddReadOnlyAction->setChecked(val == "yes");
+    val = emuGetPropertyValue(platform + "hdd", "writeMode");
+    updateWriteModeMenu(m_hddWriteModeMenu, QString::fromUtf8(val.c_str()));
     val = emuGetPropertyValue(platform + "hdd", "autoMount");
     m_hddAutoMountAction->setChecked(val == "yes");
 

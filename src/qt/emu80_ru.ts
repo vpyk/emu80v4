@@ -791,13 +791,24 @@
         <translation>Извлечь диск</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="670"/>
-        <location filename="qtMainWindow.cpp" line="707"/>
-        <location filename="qtMainWindow.cpp" line="743"/>
-        <location filename="qtMainWindow.cpp" line="779"/>
-        <location filename="qtMainWindow.cpp" line="822"/>
+        <location filename="qtMainWindow.cpp" line="1828"/>
+        <source>Write mode</source>
+        <translation>Режим записи</translation>
+    </message>
+    <message>
+        <location filename="qtMainWindow.cpp" line="1834"/>
+        <source>Read and write</source>
+        <translation>Чтение и запись</translation>
+    </message>
+    <message>
+        <location filename="qtMainWindow.cpp" line="1834"/>
         <source>Read only</source>
         <translation>Защита записи</translation>
+    </message>
+    <message>
+        <location filename="qtMainWindow.cpp" line="1834"/>
+        <source>Write, do not save</source>
+        <translation>Запись без сохранения</translation>
     </message>
     <message>
         <location filename="qtMainWindow.cpp" line="673"/>

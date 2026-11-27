@@ -238,11 +238,11 @@ void SettingsDialog::readRunningConfig()
     loadRunningConfigValue("platform.fastReset");
     loadRunningConfigValue("psgSoundSource.mixing");
     loadRunningConfigValue("gsSoundSource.mixing");
-    loadRunningConfigValue("diskA.readOnly");
-    loadRunningConfigValue("diskB.readOnly");
-    loadRunningConfigValue("diskC.readOnly");
-    loadRunningConfigValue("diskD.readOnly");
-    loadRunningConfigValue("hdd.readOnly");
+    loadRunningConfigValue("diskA.writeMode");
+    loadRunningConfigValue("diskB.writeMode");
+    loadRunningConfigValue("diskC.writeMode");
+    loadRunningConfigValue("diskD.writeMode");
+    loadRunningConfigValue("hdd.writeMode");
     loadRunningConfigValue("diskA.autoMount");
     loadRunningConfigValue("diskB.autoMount");
     loadRunningConfigValue("diskC.autoMount");
