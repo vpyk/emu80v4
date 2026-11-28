@@ -183,4 +183,30 @@ private:
 };
 
 
+class AddrSpaceSlicer : public AddressableDevice
+{
+public:
+    AddrSpaceSlicer(AddressableDevice* as, int pageSize);
+
+    bool setProperty(const std::string& propertyName, const EmuValuesList& values) override;
+    void reset() override;
+
+    void setCurPage(int page);
+
+    void initConnections() override;
+
+    void writeByte(int addr, uint8_t value) override;
+    uint8_t readByte(int addr) override;
+
+    static EmuObject* create(const EmuValuesList& parameters) {return parameters[1].isInt() ? new AddrSpaceSlicer(static_cast<AddressableDevice*>(findObj(parameters[0].asString())), parameters[1].asInt()) : nullptr;}
+
+private:
+    AddressableDevice* m_as;
+    int m_pageSize;
+    int m_curPage;
+    int m_defaultPage;
+};
+
+
+
 #endif // ADDRSPACE_H

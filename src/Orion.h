@@ -1,6 +1,6 @@
 ﻿/*
  *  Emu80 v. 4.x
- *  © Viktor Pykhonin <pyk@mail.ru>, 2016-2024
+ *  © Viktor Pykhonin <pyk@mail.ru>, 2016-2026
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -22,6 +22,7 @@
 #include "PlatformCore.h"
 #include "CrtRenderer.h"
 #include "FileLoader.h"
+#include "MouseDevice.h"
 
 class Ram;
 class SoundMixer;
@@ -92,6 +93,8 @@ class OrionRenderer : public CrtRenderer, public IActive
         void setScreenBase(uint16_t base);
         void setColorModeByte(uint8_t modeByte);
         void setMode480(bool mode480);
+        bool frameToScreen(int fx, int fy, int& x, int& row);
+        int screenWidth() {return m_mode480 ? 480 : 384;}
 
         static EmuObject* create(const EmuValuesList&) {return new OrionRenderer();}
 
@@ -219,6 +222,39 @@ class OrionFileLoader : public FileLoader
 
     private:
         AddressableDevice* m_ramDisk = nullptr;
+};
+
+
+// Mouse with free-running X/Y counters on ports F76C-F76F. Buttons are active low:
+// F76D/F76F: bit 0 right, bit 1 left, bit 2 middle; F76E: X (right); F76C: Y (up).
+// Properties (see MouseDevice): crtRenderer, relative (default yes), scale (default 1),
+// activityTimeout (default 1000).
+class OrionMouse : public MouseDevice
+{
+    public:
+        OrionMouse();
+
+        void initConnections() override;
+
+        void reset() override;
+        bool setProperty(const std::string& propertyName, const EmuValuesList& values) override;
+
+        static EmuObject* create(const EmuValuesList&) {return new OrionMouse();}
+
+    protected:
+        bool frameToMouse(int fx, int fy, int& x, int& y) override;
+        void onMove(int dx, int dy) override;
+        std::string getMouseInfoExt() override;
+
+    private:
+        OrionRenderer* m_renderer = nullptr;
+        uint8_t m_x = 0;
+        uint8_t m_y = 0;
+
+        uint8_t readByte(int addr);
+
+        EmuOutput* m_dataOutput = nullptr;
+        void setAddr(int addr);
 };
 
 

@@ -88,6 +88,81 @@ bool ZxCore::setProperty(const string& propertyName, const EmuValuesList& values
 }
 
 
+KempstonMouse::KempstonMouse()
+{
+    setScreenSize(256, 192);
+    m_relative = true;
+    useActivityTimeout(1000);
+}
+
+
+void KempstonMouse::reset()
+{
+    MouseDevice::reset();
+    m_x = m_y = 0;
+}
+
+
+bool KempstonMouse::setProperty(const string& propertyName, const EmuValuesList& values)
+{
+    if (MouseDevice::setProperty(propertyName, values))
+        return true;
+
+    if (propertyName == "crtRenderer") {
+        m_renderer = static_cast<ZxRenderer*>(g_emulation->findObject(values[0].asString()));
+        return true;
+    }
+
+    return false;
+}
+
+
+uint8_t KempstonMouse::readByte(int reg)
+{
+    markActivity();
+
+    if (reg == 3)
+        return m_x;
+    if (reg == 7)
+        return m_y;
+
+    uint8_t value = 0xFF;
+    int b = buttons();
+    if (b & 2)
+        value &= ~0x01;
+    if (b & 1)
+        value &= ~0x02;
+    if (b & 4)
+        value &= ~0x04;
+    return value;
+}
+
+
+bool KempstonMouse::frameToMouse(int fx, int fy, int& x, int& y)
+{
+    int row;
+    if (!m_renderer || !m_renderer->frameToScreen(fx, fy, x, row))
+        return false;
+    y = 191 - row;
+    return true;
+}
+
+
+void KempstonMouse::onMove(int dx, int dy)
+{
+    m_x = uint8_t(m_x + dx);
+    m_y = uint8_t(m_y + dy);
+}
+
+
+string KempstonMouse::getMouseInfoExt()
+{
+    ostringstream oss;
+    oss << "counter=" << int(m_x) << "," << int(m_y);
+    return oss.str();
+}
+
+
 void ZxPorts::reset()
 {
     m_bdiActive = false;
@@ -133,6 +208,13 @@ uint8_t ZxPorts::readByte(int addr)
                 return m_fddRegister->readByte((addr >> 5) & 3);
             else
                 return m_fdc->readByte((addr >> 5) & 3);
+        }
+
+        // Kempston mouse: A9 = 1, A5 = 0; A8/A10 select buttons, X or Y
+        if (m_mouse && (addr & 0x0220) == 0x0200) {
+            int reg = (addr >> 8) & 7;
+            if (reg == 2 || reg == 3 || reg == 7)
+                return m_mouse->readByte(reg);
         }
     }
 
@@ -196,6 +278,9 @@ bool ZxPorts::setProperty(const string& propertyName, const EmuValuesList& value
 
     if (propertyName == "ay") {
         m_ay = static_cast<AddressableDevice*>(g_emulation->findObject(values[0].asString()));
+        return true;
+    } else if (propertyName == "mouse") {
+        m_mouse = static_cast<KempstonMouse*>(g_emulation->findObject(values[0].asString()));
         return true;
     } else if (propertyName == "fdc") {
         m_fdc = static_cast<Fdc1793*>(g_emulation->findObject(values[0].asString()));
@@ -514,6 +599,22 @@ void ZxRenderer::vidMemWriteNotify(int screenPage)
 {
     if (screenPage == m_screenPage)
         advanceToBusAccess();
+}
+
+
+bool ZxRenderer::frameToScreen(int fx, int fy, int& x, int& row)
+{
+    if (m_showBorder) {
+        fx -= 50;
+        fy += m_vOffset - m_visibleScanLine;
+    }
+
+    if (fx < 0 || fx >= 256 || fy < 0 || fy >= 192)
+        return false;
+
+    x = fx;
+    row = fy;
+    return true;
 }
 
 

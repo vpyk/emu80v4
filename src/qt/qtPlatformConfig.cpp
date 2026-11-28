@@ -47,7 +47,7 @@ bool PlatformConfigDialog::hasConfig(QString platform)
            groupName == "kr04" || groupName == "vector" || groupName == "mikrosha" ||
            groupName == "partner" || groupName == "mikro80" || groupName == "ut88" ||
            groupName == "spec" || groupName == "zx" || groupName == "okean" ||
-           groupName == "spmx2" || platform == "orion.z2";
+           groupName == "spmx2" || groupName == "orion";
 }
 
 
@@ -60,7 +60,7 @@ bool PlatformConfigDialog::configure(QString platform)
     sp.setHorizontalPolicy(QSizePolicy::Expanding);
     sp.setHorizontalStretch(1);
 
-    m_configWidget = ConfigWidget::create(getGroupName(platform));
+    m_configWidget = ConfigWidget::create(platform);
     //m_configWidget->setSizePolicy(sp);
 
     static_cast<QBoxLayout*>(layout())->insertWidget(0, m_configWidget);

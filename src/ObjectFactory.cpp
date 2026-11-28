@@ -91,6 +91,7 @@ ObjectFactory::ObjectFactory()
     REG_EMU_CLASS(AddrSpace);
     REG_EMU_CLASS(AddrDecoder);
     REG_EMU_CLASS(AddrSpaceMapper);
+    REG_EMU_CLASS(AddrSpaceSlicer);
     REG_EMU_CLASS(AddrSpaceShifter);
     REG_EMU_CLASS(AddrSpaceInverter);
     REG_EMU_CLASS(AddrSpaceWriteSplitter);
@@ -123,6 +124,7 @@ ObjectFactory::ObjectFactory()
     REG_EMU_CLASS(OrionColorModeSelector);
     REG_EMU_CLASS(OrionFddControlRegister);
     REG_EMU_CLASS(OrionFddQueryRegister);
+    REG_EMU_CLASS(OrionMouse);
     REG_EMU_CLASS(OrionCore);
     REG_EMU_CLASS(OrionFileLoader);
     REG_EMU_CLASS(SpecVideoRam);
@@ -310,6 +312,7 @@ ObjectFactory::ObjectFactory()
     REG_EMU_CLASS(ZxCore);
     REG_EMU_CLASS(ZxRenderer);
     REG_EMU_CLASS(ZxPorts);
+    REG_EMU_CLASS(KempstonMouse);
     REG_EMU_CLASS(ZxBdiAddrSpace);
     REG_EMU_CLASS(ZxKeyboard);
     REG_EMU_CLASS(ZxKbdLayout);

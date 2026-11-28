@@ -1,4 +1,4 @@
-﻿/*
+/*
  *  Emu80 v. 4.x
  *  © Viktor Pykhonin <pyk@mail.ru>, 2019-2026
  *
@@ -49,36 +49,39 @@ ConfigWidget::~ConfigWidget()
 }
 
 
-void ConfigWidget::tune(const QString &platform)
+void ConfigWidget::tune(const QString &platformGroupName)
 {
-    m_platform = platform;
+    m_platformGroupName = platformGroupName;
     tune();
 }
 
 
 ConfigWidget* ConfigWidget::create(QString platformName)
 {
+    QString groupName = platformName.section('.', 0, 0);
     ConfigWidget* widget;
-    if (platformName == "korvet")
+    if (groupName == "korvet")
         widget = new KorvetConfigWidget();
-    else if (platformName == "vector")
+    else if (groupName == "vector")
         widget = new VectorConfigWidget();
-    else if (platformName == "zx")
+    else if (groupName == "zx")
         widget = new ZxConfigWidget();
-    else if (platformName == "spec")
+    else if (groupName == "spec")
         widget = new SpecConfigWidget();
-    else if (platformName == "okean")
+    else if (groupName == "okean")
         widget = new OkeanConfigWidget();
-    else if (platformName == "orion")
+    else if (groupName == "orion")
         widget = new OrionConfigWidget();
-    else if (platformName == "spmx2")
+    else if (groupName == "spmx2")
         widget = new SpMx2ConfigWidget();
-    /*else if (platformName == "partner")
+    /*else if (groupName == "partner")
         widget = new PartnerConfigWidget();*/
-    else // if (platformName == "apogey" || platformName == "rk86" || platformName == "kr04" || platformName == "mikrosha" || platformName == "mikro80" || platformName == "ut88")
+    else // if (groupName == "apogey" || platformName == "rk86" || platformName == "kr04" || platformName == "mikrosha" || platformName == "mikro80" || platformName == "ut88")
     widget = new ApogeyConfigWidget();
 
-    widget->m_platform = platformName;
+    widget->m_platformName = platformName;
+    widget->m_platformGroupName = groupName;
+
     widget->tune();
     return widget;
 }
@@ -86,7 +89,7 @@ ConfigWidget* ConfigWidget::create(QString platformName)
 
 void ConfigWidget::optBegin()
 {
-    m_settings->beginGroup(m_platform + "-config");
+    m_settings->beginGroup(m_platformGroupName + "-config");
 }
 
 
@@ -163,13 +166,13 @@ ApogeyConfigWidget::ApogeyConfigWidget(QWidget *parent) :
 
 void ApogeyConfigWidget::tune()
 {
-    ui->sdEnableCheckBox->setVisible(m_platform == "kr04");
-    ui->romDiskEnableCheckBox->setVisible(m_platform == "mikrosha");
-    ui->sdosGroupBox->setVisible(m_platform == "rk86" || m_platform == "spec");
-    ui->romDiskGroupBox->setVisible(m_platform != "kr04" && m_platform != "partner" && m_platform != "spec" && m_platform != "spmx2");
-    ui->sdGroupBox->setVisible(m_platform != "mikrosha" && m_platform != "mikro80" && m_platform != "ut88");
+    ui->sdEnableCheckBox->setVisible(m_platformGroupName == "kr04");
+    ui->romDiskEnableCheckBox->setVisible(m_platformGroupName == "mikrosha");
+    ui->sdosGroupBox->setVisible(m_platformGroupName == "rk86" || m_platformGroupName == "spec");
+    ui->romDiskGroupBox->setVisible(m_platformGroupName != "kr04" && m_platformGroupName != "partner" && m_platformGroupName != "spec" && m_platformGroupName != "spmx2");
+    ui->sdGroupBox->setVisible(m_platformGroupName != "mikrosha" && m_platformGroupName != "mikro80" && m_platformGroupName != "ut88");
 
-    if (m_platform == "spec") {
+    if (m_platformGroupName == "spec") {
         ui->hwmPvvVv55RadioButton->setEnabled(false);
         ui->n8vemRadioButton->setEnabled(false);
         ui->n8vemVv55RadioButton->setEnabled(false);
@@ -180,31 +183,31 @@ void ApogeyConfigWidget::tune()
 
 void ApogeyConfigWidget::loadConfig()
 {
-    if (m_platform == "apogey") {
+    if (m_platformGroupName == "apogey") {
         m_defValues["CFG_ROMDISK_FILE"] = "apogey/romdisk512.bin";
         m_defValues["CFG_SD_DIR"] = "apogey/sdcard";
-    } else if (m_platform == "rk86") {
+    } else if (m_platformGroupName == "rk86") {
         m_defValues["CFG_ROMDISK_FILE"] = "rk86/romdisk.bin";
         m_defValues["CFG_SD_DIR"] = "rk86/sdcard";
         m_defValues["CFG_SD_IMG"] = "rk86/sd_rk86.img";
         m_defValues["CFG_SD_TYPE"] = "HWMPVV";
-    } else if (m_platform == "kr04") {
+    } else if (m_platformGroupName == "kr04") {
         m_defValues["CFG_SD_DIR"] = "kr04/sdcard";
         m_defValues["CFG_EXT_STORAGE"] = "SD";
-    } else if (m_platform == "mikrosha") {
+    } else if (m_platformGroupName == "mikrosha") {
         m_defValues["CFG_ROMDISK_FILE"] = "mikrosha/extrom.bin";
         m_defValues["CFG_EXT_STORAGE"] = "NONE";
-    } else if (m_platform == "partner") {
+    } else if (m_platformGroupName == "partner") {
         m_defValues["CFG_SD_DIR"] = "partner/sdcard";
-    } else if (m_platform == "mikro80") {
+    } else if (m_platformGroupName == "mikro80") {
         m_defValues["CFG_ROMDISK_FILE"] = "mikro80/romdisk.bin";
-    } else if (m_platform == "ut88") {
+    } else if (m_platformGroupName == "ut88") {
         m_defValues["CFG_ROMDISK_FILE"] = "ut88/romdisk.bin";
-    } else if (m_platform == "spec") {
+    } else if (m_platformGroupName == "spec") {
         m_defValues["CFG_SD_DIR"] = "spec/sdcard";
         m_defValues["CFG_SD_IMG"] = "spec/sd_spec.img";
         m_defValues["CFG_SD_TYPE"] = "HWMPVV";
-    } else if (m_platform == "spmx2") {
+    } else if (m_platformGroupName == "spmx2") {
         m_defValues["CFG_SD_DIR"] = "specmx/sdcard";
     }
 
@@ -231,20 +234,20 @@ void ApogeyConfigWidget::saveConfig()
     optBegin();
     //QString extStorage = ui->sdRadioButton->isChecked() ? "SD" : "ROMDISK";
     //optSave("CFG_EXT_STORAGE", extStorage);
-    if (m_platform == "mikrosha") {
+    if (m_platformGroupName == "mikrosha") {
         optSave("CFG_EXT_STORAGE", ui->romDiskEnableCheckBox->isChecked() ? "ROMDISK" : "NONE");
         optSave("CFG_ROMDISK_FILE", ui->romDiskLabel->text());
-    } else if (m_platform == "kr04") {
+    } else if (m_platformGroupName == "kr04") {
         optSave("CFG_EXT_STORAGE", ui->sdEnableCheckBox->isChecked() ? "SD" : "NONE");
         optSave("CFG_SD_DIR", ui->sdLabel->text());
-    } else if (m_platform == "partner") {
+    } else if (m_platformGroupName == "partner") {
         optSave("CFG_SD_DIR", ui->sdLabel->text());
-    } else if (m_platform == "mikro80") {
+    } else if (m_platformGroupName == "mikro80") {
         optSave("CFG_ROMDISK_FILE", ui->romDiskLabel->text());
     } else {
         optSave("CFG_ROMDISK_FILE", ui->romDiskLabel->text());
         optSave("CFG_SD_DIR", ui->sdLabel->text());
-        if (m_platform != "apogey") {
+        if (m_platformGroupName != "apogey") {
             optSave("CFG_SD_IMG", ui->sdosLabel->text());
             QString sdType;
             if (ui->hwmPvvVv55RadioButton->isChecked())
@@ -419,6 +422,7 @@ void ZxConfigWidget::loadConfig()
     m_defValues["CFG_GS"] = "OFF";
     m_defValues["CFG_BDI_48_128"] = "OFF";
     m_defValues["CFG_CONTENTION"] = "ON";
+    m_defValues["CFG_MOUSE"] = "OFF";
 
     optBegin();
 
@@ -427,6 +431,7 @@ void ZxConfigWidget::loadConfig()
     ui->gsCheckBox->setChecked(optLoad("CFG_GS").toString() == "ON");
     ui->bdiCheckBox->setChecked(optLoad("CFG_BDI_48_128").toString() == "ON");
     ui->contentionCheckBox->setChecked(optLoad("CFG_CONTENTION").toString() == "ON");
+    ui->mouseCheckBox->setChecked(optLoad("CFG_MOUSE").toString() == "ON");
 
     optEnd();
 }
@@ -440,6 +445,7 @@ void ZxConfigWidget::saveConfig()
     optSave("CFG_GS", ui->gsCheckBox->isChecked() ? "ON" : "OFF");
     optSave("CFG_BDI_48_128", ui->bdiCheckBox->isChecked() ? "ON" : "OFF");
     optSave("CFG_CONTENTION", ui->contentionCheckBox->isChecked() ? "ON" : "OFF");
+    optSave("CFG_MOUSE", ui->mouseCheckBox->isChecked() ? "ON" : "OFF");
 
     optEnd();
 }
@@ -451,6 +457,7 @@ void ZxConfigWidget::setDefaults()
     ui->gsCheckBox->setChecked(m_defValues["CFG_GS"] == "ON");
     ui->bdiCheckBox->setChecked(m_defValues["CFG_BDI_48_128"] == "ON");
     ui->contentionCheckBox->setChecked(m_defValues["CFG_CONTENTION"] == "ON");
+    ui->mouseCheckBox->setChecked(m_defValues["CFG_MOUSE"] == "ON");
 }
 
 
@@ -670,10 +677,12 @@ void OrionConfigWidget::loadConfig()
 {
     m_defValues["CFG_Z80CARD2_AY"] = "ON";
     m_defValues["CFG_Z80CARD2_480PX"] = "ON";
+    m_defValues["CFG_MOUSE"] = "OFF";
 
     optBegin();
     ui->ayCheckBox->setChecked(optLoad("CFG_Z80CARD2_AY").toString() == "ON");
     ui->enable480CheckBox->setChecked(optLoad("CFG_Z80CARD2_480PX").toString() == "ON");
+    ui->mouseCheckBox->setChecked(optLoad("CFG_MOUSE").toString() == "ON");
     optEnd();
 }
 
@@ -682,6 +691,7 @@ void OrionConfigWidget::saveConfig()
     optBegin();
     optSave("CFG_Z80CARD2_AY", ui->ayCheckBox->isChecked() ? "ON" : "OFF");
     optSave("CFG_Z80CARD2_480PX", ui->enable480CheckBox->isChecked() ? "ON" : "OFF");
+    optSave("CFG_MOUSE", ui->mouseCheckBox->isChecked() ? "ON" : "OFF");
     optEnd();
 }
 
@@ -689,6 +699,13 @@ void OrionConfigWidget::setDefaults()
 {
     ui->ayCheckBox->setChecked(m_defValues["CFG_Z80CARD2_AY"] == "ON");
     ui->enable480CheckBox->setChecked(m_defValues["CFG_Z80CARD2_480PX"] == "ON");
+    ui->mouseCheckBox->setChecked(m_defValues["CFG_MOUSE"] == "ON");
+}
+
+
+void OrionConfigWidget::tune()
+{
+    ui->Z80Card2GroupBox->setVisible(m_platformName == "orion.z2");
 }
 
 

@@ -26,6 +26,7 @@
 #include "FileLoader.h"
 #include "CpuHook.h"
 #include "CpuWaits.h"
+#include "MouseDevice.h"
 
 class GeneralSoundSource;
 class CpuZ80;
@@ -65,6 +66,7 @@ public:
         void setScreenPage(int screenPage);
 
         void vidMemWriteNotify(int screenPage);
+        bool frameToScreen(int fx, int fy, int& x, int& row);
 
         // ULA delay in T-states for a contended cycle starting at the given clock
         int getContentionDelay(uint64_t clock);
@@ -118,6 +120,34 @@ public:
 };
 
 
+// Kempston Mouse: free-running 8-bit X/Y counters and active-low buttons.
+// Ports: FADFh buttons (D0 right, D1 left, D2 middle), FBDFh X, FFDFh Y (upward).
+// Properties (see MouseDevice): crtRenderer, relative (default yes), scale (default 1),
+// activityTimeout (default 1000).
+class KempstonMouse : public MouseDevice
+{
+    public:
+        KempstonMouse();
+
+        void reset() override;
+        bool setProperty(const std::string& propertyName, const EmuValuesList& values) override;
+
+        uint8_t readByte(int reg);
+
+        static EmuObject* create(const EmuValuesList&) {return new KempstonMouse();}
+
+    protected:
+        bool frameToMouse(int fx, int fy, int& x, int& y) override;
+        void onMove(int dx, int dy) override;
+        std::string getMouseInfoExt() override;
+
+    private:
+        ZxRenderer* m_renderer = nullptr;
+        uint8_t m_x = 0;
+        uint8_t m_y = 0;
+};
+
+
 class ZxCore : public PlatformCore
 {
     public:
@@ -165,6 +195,7 @@ private:
     int m_kbdMatrixData = 0;
 
     AddressableDevice* m_ay = nullptr;
+    KempstonMouse* m_mouse = nullptr;
 
     GsPorts* m_gs = nullptr;
 

@@ -1,6 +1,6 @@
 ﻿/*
  *  Emu80 v. 4.x
- *  © Viktor Pykhonin <pyk@mail.ru>, 2017-2023
+ *  © Viktor Pykhonin <pyk@mail.ru>, 2017-2026
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -27,6 +27,102 @@
 const int DISKIMAGE_NOTIFY_FILEOPENED = 1;
 const int DISKIMAGE_NOTIFY_FILECLOSED = 2;
 
+
+// Режим записи образа диска
+enum DiskWriteMode {
+    DWM_READ_WRITE, // запись в файл образа
+    DWM_READ_ONLY, // запись запрещена
+    DWM_SESSION // запись в память, в файле образа изменения не сохраняются
+};
+
+
+// Носитель образа диска: доступ к данным образа
+class ImageStorage
+{
+public:
+    virtual ~ImageStorage() {}
+
+    virtual bool isOpen() const = 0;
+    virtual bool isFileBacked() const = 0;
+    virtual void close() = 0;
+    virtual int64_t getSize() const = 0;
+    virtual int getPos() const = 0;
+    virtual void seek(int pos) = 0;
+    virtual uint8_t read8() = 0;
+    virtual void write8(uint8_t value) = 0;
+};
+
+
+// Образ в файле, чтение и запись идут в файл
+class FileStorage : public ImageStorage
+{
+public:
+    bool open(const std::string& fileName, const std::string& mode);
+
+    bool isOpen() const override {return m_file.isOpen();}
+    bool isFileBacked() const override {return true;}
+    void close() override {m_file.close();}
+    int64_t getSize() const override {return m_file.getSize();}
+    int getPos() const override {return int(m_file.getPos());}
+    void seek(int pos) override {m_file.seek(pos);}
+    uint8_t read8() override {return m_file.read8();}
+    void write8(uint8_t value) override {m_file.write8(value);}
+
+private:
+    PalFile m_file;
+};
+
+
+// Образ в файле, изменения пишутся в память и при закрытии отбрасываются
+class CowStorage : public ImageStorage
+{
+public:
+    bool open(const std::string& fileName);
+
+    bool isOpen() const override {return m_file.isOpen();}
+    bool isFileBacked() const override {return true;}
+    void close() override;
+    int64_t getSize() const override {return m_size;}
+    int getPos() const override {return m_pos;}
+    void seek(int pos) override {m_pos = pos;}
+    uint8_t read8() override;
+    void write8(uint8_t value) override;
+
+private:
+    enum { BLOCK_SIZE = 4096 };
+
+    // Возвращает блок, при первом обращении заполняя его содержимым файла
+    std::vector<uint8_t>& touchedBlock(int blockNum);
+
+    PalFile m_file;
+    std::map<int, std::vector<uint8_t> > m_blocks;
+    int64_t m_size = 0;
+    int m_pos = 0;
+    int64_t m_filePos = -1; // позиция файла, -1 если она не соответствует m_pos
+};
+
+
+// Образ в памяти, файла-основы нет
+class RamStorage : public ImageStorage
+{
+public:
+    void assign(std::vector<uint8_t>& data) {m_data.swap(data); m_pos = 0;}
+
+    bool isOpen() const override {return !m_data.empty();}
+    bool isFileBacked() const override {return false;}
+    void close() override {m_data.clear(); m_pos = 0;}
+    int64_t getSize() const override {return int64_t(m_data.size());}
+    int getPos() const override {return m_pos;}
+    void seek(int pos) override {m_pos = pos;}
+    uint8_t read8() override;
+    void write8(uint8_t value) override;
+
+private:
+    std::vector<uint8_t> m_data;
+    int m_pos = 0;
+};
+
+
 class DiskImage : public EmuObject
 {
 public:
@@ -40,12 +136,13 @@ public:
     void chooseFile();
     void close();
     int64_t getSize();
-    void setWriteProtection(bool isWriteProtected);
+    void setWriteMode(DiskWriteMode mode);
     inline void setLabel(std::string label) {m_label = label;}
     inline std::string getLabel() {return m_label;}
 
+    DiskWriteMode getWriteMode() {return m_writeMode;}
     bool getWriteProtectStatus();
-    bool getImagePresent() {return m_file.isOpen();}
+    bool getImagePresent() {return isOpen();}
 
     void setCurOffset(int offset);
     bool read(uint8_t* buf, int len);
@@ -57,12 +154,19 @@ public:
     static EmuObject* create(const EmuValuesList&) {return new DiskImage();}
 
 protected:
-    bool m_isWriteProtected = false;
+    // Открывает образ в текущем режиме записи, возвращает false при неудаче
+    virtual bool openStorage(const std::string& fileName);
+    void closeStorage();
+    bool isOpen() const {return m_storage && m_storage->isOpen();}
+
+    DiskWriteMode m_writeMode = DWM_READ_WRITE;
+    // writeMode задан явно, устаревшее свойство readOnly больше не применяется
+    bool m_writeModeDefined = false;
     std::string m_fileName;
     std::string m_permanentFileName;
     bool m_autoMount = false;
     std::string m_filter;
-    PalFile m_file;
+    ImageStorage* m_storage = nullptr;
     std::string m_label;
 
 private:

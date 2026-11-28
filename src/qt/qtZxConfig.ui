@@ -74,6 +74,13 @@
     </widget>
    </item>
    <item>
+    <widget class="QCheckBox" name="mouseCheckBox">
+     <property name="text">
+      <string>Kempston mouse</string>
+     </property>
+    </widget>
+   </item>
+   <item>
     <spacer name="verticalSpacer">
      <property name="orientation">
       <enum>Qt::Vertical</enum>
@@ -94,6 +101,7 @@
   <tabstop>ay48kCheckBox</tabstop>
   <tabstop>bdiCheckBox</tabstop>
   <tabstop>contentionCheckBox</tabstop>
+  <tabstop>mouseCheckBox</tabstop>
  </tabstops>
  <resources/>
  <connections/>

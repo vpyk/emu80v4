@@ -1,6 +1,6 @@
-﻿/*
+/*
  *  Emu80 v. 4.x
- *  © Viktor Pykhonin <pyk@mail.ru>, 2016-2024
+ *  © Viktor Pykhonin <pyk@mail.ru>, 2016-2026
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -17,6 +17,7 @@
  */
 
 #include <string.h>
+#include <sstream>
 
 #include "Orion.h"
 #include "Emulation.h"
@@ -214,6 +215,20 @@ void OrionRenderer::renderFrame()
                     }
                 }
         }
+}
+
+
+bool OrionRenderer::frameToScreen(int fx, int fy, int& x, int& row)
+{
+    if (m_showBorder) {
+        fx -= m_mode480 ? 20 : 76;
+        fy -= 5;
+    }
+    if (fx < 0 || fx >= screenWidth() || fy < 0 || fy >= 256)
+        return false;
+    x = fx;
+    row = fy;
+    return true;
 }
 
 
@@ -416,6 +431,7 @@ uint8_t OrionFddQueryRegister::readByte(int)
     return (m_fdc->getDrq() ? 0 : 1) | (m_fdc->getIrq() ? 0 : 0x80);
 }
 
+
 bool OrionFddQueryRegister::setProperty(const string& propertyName, const EmuValuesList& values)
 {
     if (AddressableDevice::setProperty(propertyName, values))
@@ -518,4 +534,99 @@ bool OrionFileLoader::setProperty(const std::string& propertyName, const EmuValu
     }
 
     return false;
+}
+
+
+OrionMouse::OrionMouse()
+{
+    setScreenSize(384, 256);
+    m_relative = true;
+    useActivityTimeout(1000);
+}
+
+
+void OrionMouse::initConnections()
+{
+    MouseDevice::initConnections();
+    REG_INPUT("addr", OrionMouse::setAddr);
+    REG_OUTPUT("data", m_dataOutput);
+}
+
+
+void OrionMouse::reset()
+{
+    MouseDevice::reset();
+    m_x = m_y = 0;
+}
+
+
+bool OrionMouse::setProperty(const string& propertyName, const EmuValuesList& values)
+{
+    if (MouseDevice::setProperty(propertyName, values))
+        return true;
+
+    if (propertyName == "crtRenderer") {
+        m_renderer = static_cast<OrionRenderer*>(g_emulation->findObject(values[0].asString()));
+        return true;
+    }
+
+    return false;
+}
+
+
+uint8_t OrionMouse::readByte(int addr)
+{
+    markActivity();
+
+    addr &= 3;
+
+    if (addr == 0)
+        return m_y;
+    if (addr == 2)
+        return m_x;
+
+    int b = buttons();
+    uint8_t value = 0xFF;
+    if (b & 4)
+        value &= ~0x04;
+    if (b & 1)
+        value &= ~0x02;
+    if (b & 2)
+        value &= ~0x01;
+
+    return value;
+}
+
+
+bool OrionMouse::frameToMouse(int fx, int fy, int& x, int& y)
+{
+    int row;
+    if (!m_renderer)
+        return false;
+    setScreenSize(m_renderer->screenWidth(), 256);
+    if (!m_renderer->frameToScreen(fx, fy, x, row))
+        return false;
+    y = 255 - row;
+    return true;
+}
+
+
+void OrionMouse::onMove(int dx, int dy)
+{
+    m_x = uint8_t(m_x + dx);
+    m_y = uint8_t(m_y + dy);
+}
+
+
+string OrionMouse::getMouseInfoExt()
+{
+    ostringstream oss;
+    oss << "counter=" << int(m_x) << "," << int(m_y);
+    return oss.str();
+}
+
+
+void OrionMouse::setAddr(int addr)
+{
+    m_dataOutput->setValue(readByte(addr));
 }

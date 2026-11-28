@@ -9,7 +9,7 @@
         <translation>О программе</translation>
     </message>
     <message>
-        <location filename="qtAboutDialog.ui" line="163"/>
+        <location filename="qtAboutDialog.ui" line="173"/>
         <source>Close</source>
         <translation>Закрыть</translation>
     </message>
@@ -59,22 +59,22 @@
         <translation>SD-адаптер (схемы hwm/pww, n8vem, msx)</translation>
     </message>
     <message>
-        <location filename="qtConfigWidget.cpp" line="280"/>
+        <location filename="qtConfigWidget.cpp" line="283"/>
         <source>Select ROM Disk File</source>
         <translation>Выберите файл ROM-диска</translation>
     </message>
     <message>
-        <location filename="qtConfigWidget.cpp" line="280"/>
+        <location filename="qtConfigWidget.cpp" line="283"/>
         <source>ROM Disk Files</source>
         <translation>Файлы ROM-диска</translation>
     </message>
     <message>
-        <location filename="qtConfigWidget.cpp" line="286"/>
+        <location filename="qtConfigWidget.cpp" line="289"/>
         <source>Select SD Card Folder</source>
         <translation>Выберите папку SD-карты</translation>
     </message>
     <message>
-        <location filename="qtConfigWidget.cpp" line="292"/>
+        <location filename="qtConfigWidget.cpp" line="295"/>
         <source>Select SD Card Image File</source>
         <translation>Выберите файл образа SD-карты</translation>
     </message>
@@ -105,7 +105,7 @@
 <context>
     <name>ConfigWidget</name>
     <message>
-        <location filename="qtConfigWidget.cpp" line="115"/>
+        <location filename="qtConfigWidget.cpp" line="118"/>
         <source>All Files (*.*)</source>
         <translation>Все файлы (*.*)</translation>
     </message>
@@ -1310,6 +1310,11 @@
         <source>Enable 480 px screen mode</source>
         <translation>Разрешить режим экрана 480 px</translation>
     </message>
+    <message>
+        <location filename="qtOrionConfig.ui" line="49"/>
+        <source>Mouse</source>
+        <translation>Мышь</translation>
+    </message>
 </context>
 <context>
     <name>PartnerConfigWidget</name>
@@ -2154,6 +2159,11 @@
         <source>ULA timings (contended memory, floating bus) in 48K &amp;&amp; 128K</source>
         <oldsource>Contended memory (48K &amp;&amp; 128K)</oldsource>
         <translation>Тайминги ULA (contended memory, floating bus) в 48K и 128K</translation>
+    </message>
+    <message>
+        <location filename="qtZxConfig.ui" line="79"/>
+        <source>Kempston mouse</source>
+        <translation>Мышь Kempston</translation>
     </message>
 </context>
 </TS>

@@ -2136,17 +2136,18 @@ namespace
         tools.push_back({
             "mouse",
             "Emulated platform mouse (Vector-06C: KTSerg controller on port D4h; Specialist: adapter on the PPI at F000h, ports F004/F005; "
-            "Specialist-MX2: adapter on the second PPI, ports FFE4h/FFE5h; Korvet: Microsoft serial mouse on the i8251). The mouse is optional and off by default (CFG_MOUSE in the platform settings). "
-            "'x' and 'y' (0-255, grows upward, 255 = top line) move the pointer like the host cursor over the screen. "
-            "Vector: 'x' 0-511 in 512-pixel mode points (256-mode X = x/2). Specialist: 'x' 0-383, Korvet: 'x' 0-511; these mice report movement only, "
-            "so x/y set a virtual pointer (the screen center after reset) and the program receives the offset from its previous position. "
+            "Specialist-MX2: adapter on the second PPI, ports FFE4h/FFE5h; Korvet: Microsoft serial mouse on the i8251; "
+            "ZX Spectrum: Kempston Mouse on ports FADF/FBDF/FFDF). The mouse is optional and off by default (CFG_MOUSE in the platform settings). "
+            "'x' and 'y' (grows upward) move the pointer like the host cursor over the screen. "
+            "Vector: 'x' 0-511 in 512-pixel mode points (256-mode X = x/2). Specialist: 'x' 0-383, Korvet: 'x' 0-511; ZX Spectrum: 'x' 0-255, 'y' 0-191. "
+            "Specialist, Korvet and ZX Spectrum mice report movement only, so x/y set a virtual pointer (the screen center after reset) and the program receives the offset from its previous position. "
             "'buttons' bit 0 left, bit 1 right, bit 2 middle, held until changed by another call and combined with the host mouse buttons; "
-            "on Vector hold them until the program has read them. 'wheel' adds wheel steps. All optional; returns the controller state.",
+            "on Vector hold them until the program has read them. 'wheel' adds wheel steps (unused on ZX Spectrum). All optional; returns the controller state.",
             json{
                 { "type", "object" },
                 { "properties", {
-                    { "x",       { { "type", json::array({ "string", "integer" }) }, { "description", "0-511 (Vector, Korvet), 0-383 (Specialist)" } } },
-                    { "y",       { { "type", json::array({ "string", "integer" }) }, { "description", "0-255, upward" } } },
+                    { "x",       { { "type", json::array({ "string", "integer" }) }, { "description", "0-511 (Vector, Korvet), 0-383 (Specialist), 0-255 (ZX Spectrum)" } } },
+                    { "y",       { { "type", json::array({ "string", "integer" }) }, { "description", "0-255 (0-191 on ZX Spectrum), upward" } } },
                     { "buttons", { { "type", json::array({ "string", "integer" }) }, { "description", "bit0 left, bit1 right, bit2 middle" } } },
                     { "wheel",   { { "type", json::array({ "string", "integer" }) }, { "description", "wheel steps -127..127, + away from user" } } },
                 }},

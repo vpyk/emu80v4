@@ -418,7 +418,7 @@ void SpecVideoRam::setCurColor(uint8_t color)
         m_colorMx = c_spec8Colors[((color & 0xC0) >> 5) | ((color & 0x10) >> 4)] << 4;
         break;
     default: // MX
-        m_colorMx = color;
+        break;
     }
 }
 
