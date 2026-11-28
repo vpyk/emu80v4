@@ -240,8 +240,11 @@ bool ZxTapePlayer::loadNextBlock()
 
         if (m_tap) {
             uint16_t blockSize;
-            if (!read16(blockSize) || blockSize == 0 || !readData(m_block.data, blockSize))
+            if (!read16(blockSize) || !readData(m_block.data, blockSize))
                 return fail("Invalid TAP block");
+
+            if (blockSize == 0)
+                continue;
 
             m_block.type = BlockType::Standard;
             m_block.pilotPulses = m_block.data[0] < 0x80 ? 8063 : 3223;
@@ -260,8 +263,11 @@ bool ZxTapePlayer::loadNextBlock()
         switch (blockId) {
         case 0x10: {
             uint16_t pauseMs;
-            if (!read16(pauseMs) || !read16(size16) || size16 == 0 || !readData(m_block.data, size16))
+            if (!read16(pauseMs) || !read16(size16) || !readData(m_block.data, size16))
                 return fail("Invalid TZX standard data block");
+
+            if (size16 == 0)
+                continue;
 
             m_block.type = BlockType::Standard;
             m_block.pilotPulses = m_block.data[0] < 0x80 ? 8063 : 3223;
@@ -276,8 +282,10 @@ bool ZxTapePlayer::loadNextBlock()
                 return fail("Invalid TZX turbo data block");
             m_block.pilotPulses = size16;
             if (!read8(m_block.lastByteBits) || !read16(pauseMs) || !read24(size32) ||
-                    size32 == 0 || !readData(m_block.data, size32))
+                    !readData(m_block.data, size32))
                 return fail("Invalid TZX turbo data block");
+            if (size32 == 0)
+                continue;
             if (!m_block.pilotLength || !m_block.sync1Length || !m_block.sync2Length ||
                     !m_block.zeroLength || !m_block.oneLength || !m_block.pilotPulses ||
                     !m_block.lastByteBits || m_block.lastByteBits > 8)
@@ -317,8 +325,10 @@ bool ZxTapePlayer::loadNextBlock()
             uint16_t pauseMs;
             if (!read16(m_block.zeroLength) || !read16(m_block.oneLength) ||
                     !read8(m_block.lastByteBits) || !read16(pauseMs) || !read24(size32) ||
-                    size32 == 0 || !readData(m_block.data, size32))
+                    !readData(m_block.data, size32))
                 return fail("Invalid TZX pure data block");
+            if (size32 == 0)
+                continue;
             if (!m_block.zeroLength || !m_block.oneLength || !m_block.lastByteBits || m_block.lastByteBits > 8)
                 return fail("Invalid TZX pure data timings");
 
@@ -335,11 +345,20 @@ bool ZxTapePlayer::loadNextBlock()
                 return false;
             }
 
-            m_level = false;
-            m_stage = Stage::Pause;
-            m_nextEdgeClock += msToTicks(pauseMs);
+            // Emit the mandatory one millisecond opposite-level pulse before
+            // entering the pause, including when the preceding block ended low.
+            m_level = !m_level;
+            m_stage = Stage::EndPulse;
+            m_block.pauseMs = pauseMs;
+            m_nextEdgeClock = getClock() + msToTicks(1);
             return true;
         }
+        case 0x2A:
+            // Stop the tape if 48K block.  The four-byte payload is skipped
+            // here so this control block does not abort otherwise playable data.
+            if (!read32(size32) || size32 != 4 || !skipBytes(size32))
+                return fail("Invalid TZX stop tape block");
+            continue;
         case 0x2B: {
             uint8_t level;
             if (!read32(size32) || size32 != 1 || !read8(level) || level > 1)

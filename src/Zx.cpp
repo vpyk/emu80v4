@@ -1477,7 +1477,7 @@ bool ByteTapeInHook::hookProc()
             }
 
             tapePlayer->completeFlashBlock();
-            cpu->setIX(addr + blockSize);
+            cpu->setIX(addr);
         } else if (!m_file->isEof()) {
             int blockSize = m_file->advanceToNextBlock();
 
@@ -1490,7 +1490,7 @@ bool ByteTapeInHook::hookProc()
                 cpu->getAddrSpace()->writeByte(addr++, ((bt ^ 0x87) + seed) ^ first);
             }
 
-            cpu->setIX(addr + blockSize);
+            cpu->setIX(addr);
         }
     }
 
