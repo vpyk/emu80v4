@@ -112,9 +112,8 @@ void TapeRedirector::openFile()
     m_bytesLeftInBlock = 0;
 
     if (m_isOpen && m_rwMode == "r" && m_playerType == "zx" && isZxTape) {
-        ZxTapePlayer* tapePlayer = new ZxTapePlayer(this);
-        m_tapePlayer = tapePlayer;
-        if (tapePlayer->start())
+        m_tapePlayer = new ZxTapePlayer(this);
+        if (m_tapePlayer->start())
             g_emulation->getWavReader()->registerTapePlayer(m_tapePlayer);
         else {
             delete m_tapePlayer;

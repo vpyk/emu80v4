@@ -33,6 +33,7 @@ public:
 
     virtual bool isPlaying() const = 0;
     virtual bool getSample() = 0;
+    virtual bool start() = 0;
     virtual void stop() = 0;
 
     TapeRedirector* getTapeRedirector() {return m_tapeRedirector;}
@@ -49,10 +50,9 @@ class ZxTapePlayer : public TapePlayer
 public:
     ZxTapePlayer(TapeRedirector* tapeRedirector);
 
-    bool start();
-
     bool isPlaying() const override {return m_stage != Stage::Stopped;}
     bool getSample() override;
+    bool start() override;
     void stop() override;
 
     const std::vector<uint8_t>* getFlashBlock() const;
