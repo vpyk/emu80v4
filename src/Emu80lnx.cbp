@@ -244,6 +244,8 @@
         <Unit filename="SoundMixer.h" />
         <Unit filename="Specialist.cpp" />
         <Unit filename="Specialist.h" />
+        <Unit filename="TapePlayer.cpp" />
+        <Unit filename="TapePlayer.h" />
         <Unit filename="TapeRedirector.cpp" />
         <Unit filename="TapeRedirector.h" />
         <Unit filename="Ut88.cpp" />

@@ -1,6 +1,6 @@
 ﻿/*
  *  Emu80 v. 4.x
- *  © Viktor Pykhonin <pyk@mail.ru>, 2016-2025
+ *  © Viktor Pykhonin <pyk@mail.ru>, 2016-2026
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -25,8 +25,11 @@
 #include "WavWriter.h"
 
 class ElapsedTimer;
+class TapePlayer;
+class ZxTapePlayer;
 
-// Файловый редиректор. Обеспечивает перенаправление ф файл или из файла различных обращений эмулируемой платформы
+
+// Файловый редиректор. Обеспечивает перенаправление в файл или из файла различных обращений эмулируемой платформы
 class TapeRedirector : public EmuObject
 {
     public:
@@ -57,14 +60,18 @@ class TapeRedirector : public EmuObject
         bool isTap();
         void switchToNextLvt();
         int advanceToNextBlock();
+        TapePlayer* getTapePlayer() {return m_tapePlayer;}
 
         static EmuObject* create(const EmuValuesList&) {return new TapeRedirector();}
 
     private:
+        friend class ZxTapePlayer;
+
         std::string m_fileName;
         std::string m_permanentFileName;
         std::string m_filter;
         std::string m_rwMode;
+        std::string m_playerType;
 
         PalFile m_file;
         bool m_isOpen = false;
@@ -85,6 +92,8 @@ class TapeRedirector : public EmuObject
         void skipBytes(int n);
         void readBuffer(uint8_t* buf, int n);
         int64_t m_bytesLeftInBlock = 0;
+
+        TapePlayer* m_tapePlayer = nullptr;
 };
 
 

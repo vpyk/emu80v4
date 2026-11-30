@@ -1,6 +1,6 @@
 ﻿/*
  *  Emu80 v. 4.x
- *  © Viktor Pykhonin <pyk@mail.ru>, 2017-2024
+ *  © Viktor Pykhonin <pyk@mail.ru>, 2017-2026
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -22,6 +22,7 @@
 #include "Globals.h"
 #include "WavReader.h"
 #include "TapeRedirector.h"
+#include "TapePlayer.h"
 #include "Emulation.h"
 
 using namespace std;
@@ -63,6 +64,65 @@ void WavReader::unlinkTapeRedirector(TapeRedirector *tapeRedirector)
 }
 
 
+bool WavReader::isPlaying()
+{
+    return m_isOpen || isTapePlayerPlaying();
+}
+
+
+bool WavReader::isTapePlayerPlaying()
+{
+    return m_tapePlayer && m_tapePlayer->isPlaying();
+}
+
+
+void WavReader::stopTapePlayer()
+{
+    if (!m_tapePlayer)
+        return;
+
+    TapeRedirector* tapeRedirector = m_tapePlayer->getTapeRedirector();
+    if (tapeRedirector)
+        tapeRedirector->closeFile();
+    else {
+        m_tapePlayer->stop();
+        m_tapePlayer = nullptr;
+    }
+}
+
+
+void WavReader::registerTapePlayer(TapePlayer* tapePlayer)
+{
+    if (m_tapePlayer == tapePlayer)
+        return;
+
+    stopTapePlayer();
+
+    if (m_isOpen) {
+        m_file.close();
+        m_isOpen = false;
+        if (m_tapeRedirector) {
+            m_tapeRedirector->closeFile();
+            m_tapeRedirector = nullptr;
+        }
+    }
+
+    m_tapePlayer = tapePlayer;
+    g_emulation->setTemporarySpeedUpFactor(m_speedUpFactor);
+}
+
+
+void WavReader::unregisterTapePlayer(TapePlayer* tapePlayer)
+{
+    if (m_tapePlayer != tapePlayer)
+        return;
+
+    m_tapePlayer = nullptr;
+    if (!m_isOpen)
+        g_emulation->setTemporarySpeedUpFactor(0);
+}
+
+
 void WavReader::reportError(const std::string& errorStr)
 {
     emuLog << errorStr << " " << m_fileName << "\n";
@@ -82,6 +142,7 @@ bool WavReader::loadFile(const std::string& fileName, TapeRedirector* tapeRedire
     bool res = tryWavFormat();
 
     if (res) {
+        stopTapePlayer();
         m_tapeRedirector = tapeRedirector;
         m_startClock = g_emulation->getCurClock();
         m_curSample = 0;
@@ -329,6 +390,9 @@ void WavReader::readNextCswSample()
 
 bool WavReader::getCurValue()
 {
+    if (m_tapePlayer)
+        return m_tapePlayer->getSample();
+
     if (!m_isOpen)
         return false;
 
@@ -393,7 +457,7 @@ bool WavReader::setProperty(const std::string& propertyName, const EmuValuesList
         m_speedUpFactor = values[0].asInt();
         if (m_speedUpFactor == 0)
             m_speedUpFactor = 1;
-        if (m_isOpen)
+        if (isPlaying())
             g_emulation->setTemporarySpeedUpFactor(m_speedUpFactor);
         return true;
     }

@@ -2178,6 +2178,16 @@ void MainWindow::onFpsTimer()
                         fileName = emuGetPropertyValue(platform + "rfsTapeInFile", "currentFile");
                         if (fileName != "")
                             labelText = tr("Reading RFS file:");
+                        else {
+                            fileName = emuGetPropertyValue(platform + "zxTapeOutFile", "currentFile");
+                            if (fileName != "")
+                                labelText = tr("Writing ZX tape file:");
+                            else {
+                                fileName = emuGetPropertyValue(platform + "zxTapeInFile", "currentFile");
+                                if (fileName != "")
+                                    labelText = tr("Reading ZX tape file:");
+                            }
+                        }
                     }
                 }
             }
