@@ -2181,5 +2181,10 @@
         <source>Kempston mouse</source>
         <translation>Мышь Kempston</translation>
     </message>
+    <message>
+        <location filename="qtZxConfig.ui" line="86"/>
+        <source>Kempston mouse wheel</source>
+        <translation>Колесо мыши Kempston</translation>
+    </message>
 </context>
 </TS>

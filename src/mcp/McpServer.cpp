@@ -2089,7 +2089,8 @@ namespace
             "Vector: 'x' 0-511 in 512-pixel mode points (256-mode X = x/2). Specialist: 'x' 0-383, Korvet: 'x' 0-511; ZX Spectrum: 'x' 0-255, 'y' 0-191. "
             "Specialist, Korvet and ZX Spectrum mice report movement only, so x/y set a virtual pointer (the screen center after reset) and the program receives the offset from its previous position. "
             "'buttons' bit 0 left, bit 1 right, bit 2 middle, held until changed by another call and combined with the host mouse buttons; "
-            "on Vector hold them until the program has read them. 'wheel' adds wheel steps (unused on ZX Spectrum). All optional; returns the controller state.",
+            "on Vector hold them until the program has read them. 'wheel' adds wheel steps (unused on Orion; on ZX Spectrum needs the wheel option CFG_MOUSE_WHEEL: "
+            "a 4-bit counter in FADFh bits 4-7, wraps mod 16). All optional; returns the controller state.",
             json{
                 { "type", "object" },
                 { "properties", {

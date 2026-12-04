@@ -101,6 +101,7 @@ void KempstonMouse::reset()
 {
     MouseDevice::reset();
     m_x = m_y = 0;
+    m_wheel = 0x0F;
 }
 
 
@@ -112,9 +113,27 @@ bool KempstonMouse::setProperty(const string& propertyName, const EmuValuesList&
     if (propertyName == "crtRenderer") {
         m_renderer = static_cast<ZxRenderer*>(g_emulation->findObject(values[0].asString()));
         return true;
+    } else if (propertyName == "wheel") {
+        if (values[0].asString() == "yes" || values[0].asString() == "no") {
+            m_wheelEnabled = values[0].asString() == "yes";
+            return true;
+        }
     }
 
     return false;
+}
+
+
+string KempstonMouse::getPropertyStringValue(const string& propertyName)
+{
+    string res = MouseDevice::getPropertyStringValue(propertyName);
+    if (res != "")
+        return res;
+
+    if (propertyName == "wheel")
+        return m_wheelEnabled ? "yes" : "no";
+
+    return "";
 }
 
 
@@ -135,6 +154,8 @@ uint8_t KempstonMouse::readByte(int reg)
         value &= ~0x02;
     if (b & 4)
         value &= ~0x04;
+    if (m_wheelEnabled)
+        value = (value & 0x0F) | uint8_t(m_wheel << 4);
     return value;
 }
 
@@ -156,10 +177,18 @@ void KempstonMouse::onMove(int dx, int dy)
 }
 
 
+void KempstonMouse::onWheel(int steps)
+{
+    m_wheel = uint8_t(m_wheel + steps) & 0x0F;
+}
+
+
 string KempstonMouse::getMouseInfoExt()
 {
     ostringstream oss;
     oss << "counter=" << int(m_x) << "," << int(m_y);
+    if (m_wheelEnabled)
+        oss << " wheel=" << int(m_wheel);
     return oss.str();
 }
 

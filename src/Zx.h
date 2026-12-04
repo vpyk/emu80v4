@@ -122,8 +122,10 @@ public:
 
 // Kempston Mouse: free-running 8-bit X/Y counters and active-low buttons.
 // Ports: FADFh buttons (D0 right, D1 left, D2 middle), FBDFh X, FFDFh Y (upward).
+// Wheel extension (wheel = yes): FADFh D4-D7 hold a free-running 4-bit wheel counter,
+// D3 = 1; 1111 after reset, scrolling away from the user increments it.
 // Properties (see MouseDevice): crtRenderer, relative (default yes), scale (default 1),
-// activityTimeout (default 1000).
+// activityTimeout (default 1000), wheel (default no).
 class KempstonMouse : public MouseDevice
 {
     public:
@@ -131,6 +133,7 @@ class KempstonMouse : public MouseDevice
 
         void reset() override;
         bool setProperty(const std::string& propertyName, const EmuValuesList& values) override;
+        std::string getPropertyStringValue(const std::string& propertyName) override;
 
         uint8_t readByte(int reg);
 
@@ -139,12 +142,15 @@ class KempstonMouse : public MouseDevice
     protected:
         bool frameToMouse(int fx, int fy, int& x, int& y) override;
         void onMove(int dx, int dy) override;
+        void onWheel(int steps) override;
         std::string getMouseInfoExt() override;
 
     private:
         ZxRenderer* m_renderer = nullptr;
         uint8_t m_x = 0;
         uint8_t m_y = 0;
+        bool m_wheelEnabled = false;
+        uint8_t m_wheel = 0x0F; // FADFh upper nibble, 1111 after reset
 };
 
 

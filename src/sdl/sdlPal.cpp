@@ -664,6 +664,7 @@ static bool palProcessEvents()
                     if (!SDL_GetWindowFromID(event.wheel.windowID))
                         break; // могут остаться события, относящиеся к уже уделенному окну
                     PalWindow::windowById(event.button.windowID)->mouseClick(0, 0, event.wheel.y > 0 ? PM_WHEEL_UP : PM_WHEEL_DOWN);
+                    PalWindow::windowById(event.wheel.windowID)->mouseWheel(event.wheel.y);
                     break;
             case SDL_TEXTINPUT:
                 {
