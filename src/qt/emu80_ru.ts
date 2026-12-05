@@ -323,7 +323,7 @@
     </message>
     <message>
         <location filename="qtMainWindow.cpp" line="182"/>
-        <location filename="qtMainWindow.cpp" line="1248"/>
+        <location filename="qtMainWindow.cpp" line="1233"/>
         <source>Printer capture</source>
         <translation>Захват печати</translation>
     </message>
@@ -343,52 +343,52 @@
         <translation>Загрузить образ диска A (Alt-A)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="694"/>
+        <location filename="qtMainWindow.cpp" line="691"/>
         <source>Load disk B image (Alt-B)</source>
         <translation>Загрузить образ диска B (Alt-B)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="725"/>
+        <location filename="qtMainWindow.cpp" line="719"/>
         <source>Disk C</source>
         <translation>Диск C</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="728"/>
+        <location filename="qtMainWindow.cpp" line="722"/>
         <source>Select disk C image...</source>
         <translation>Выбрать образ диска C...</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="730"/>
+        <location filename="qtMainWindow.cpp" line="724"/>
         <source>Load disk C image (Shift-Alt-C)</source>
         <translation>Загрузить образ диска C (Shift-Alt-C)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="761"/>
+        <location filename="qtMainWindow.cpp" line="752"/>
         <source>Disk D</source>
         <translation>Диск D</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="764"/>
+        <location filename="qtMainWindow.cpp" line="755"/>
         <source>Select disk D image...</source>
         <translation>Выбрать образ диска D...</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="766"/>
+        <location filename="qtMainWindow.cpp" line="757"/>
         <source>Load disk D image (Shift-Alt-D)</source>
         <translation>Загрузить образ диска D (Shift-Alt-D)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="804"/>
+        <location filename="qtMainWindow.cpp" line="792"/>
         <source>HDD/CF</source>
         <translation>Жесткий диск / карта CF</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="807"/>
+        <location filename="qtMainWindow.cpp" line="795"/>
         <source>Select HDD/CF image...</source>
         <translation>Выбрать образ жесткого диска / карты CF</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="809"/>
+        <location filename="qtMainWindow.cpp" line="797"/>
         <source>Load HDD/CF image (Shift-Alt-H)</source>
         <translation>Загрузить образ жесткого диска / карты CF (Shift-Alt-H)</translation>
     </message>
@@ -401,40 +401,40 @@
         <translation type="vanished">Загрузить образ RAM-диска</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="847"/>
+        <location filename="qtMainWindow.cpp" line="832"/>
         <source>Load and assign RAM Disk image...</source>
         <oldsource>Load RAM Disk image...</oldsource>
         <translation>Загрузить и назначить образ RAM-диска...</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="849"/>
+        <location filename="qtMainWindow.cpp" line="834"/>
         <source>Load and assign RAM Disk image (Alt-E)</source>
         <oldsource>Load RAM Disk image (Alt-E)</oldsource>
         <translation>Загрузить и назначить образ RAM-диска (Alt-E)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="859"/>
-        <location filename="qtMainWindow.cpp" line="914"/>
+        <location filename="qtMainWindow.cpp" line="844"/>
+        <location filename="qtMainWindow.cpp" line="899"/>
         <source>Save as...</source>
         <translation>Сохранить как...</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="864"/>
-        <location filename="qtMainWindow.cpp" line="919"/>
-        <location filename="qtMainWindow.cpp" line="3682"/>
-        <location filename="qtMainWindow.cpp" line="3727"/>
+        <location filename="qtMainWindow.cpp" line="849"/>
+        <location filename="qtMainWindow.cpp" line="904"/>
+        <location filename="qtMainWindow.cpp" line="3672"/>
+        <location filename="qtMainWindow.cpp" line="3717"/>
         <source>Save</source>
         <translation>Сохранить</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="881"/>
-        <location filename="qtMainWindow.cpp" line="936"/>
+        <location filename="qtMainWindow.cpp" line="866"/>
+        <location filename="qtMainWindow.cpp" line="921"/>
         <source>Unassign</source>
         <translation>Отменить назначение</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="872"/>
-        <location filename="qtMainWindow.cpp" line="927"/>
+        <location filename="qtMainWindow.cpp" line="857"/>
+        <location filename="qtMainWindow.cpp" line="912"/>
         <source>Auto load on startup</source>
         <translation>Автозагрузка</translation>
     </message>
@@ -471,293 +471,293 @@
         <translation>Загрузить</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="876"/>
-        <location filename="qtMainWindow.cpp" line="931"/>
+        <location filename="qtMainWindow.cpp" line="861"/>
+        <location filename="qtMainWindow.cpp" line="916"/>
         <source>Auto save on exit</source>
         <translation>Автосохранение при выходе</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="899"/>
+        <location filename="qtMainWindow.cpp" line="884"/>
         <source>RAM Disk 2 (EDD2)</source>
         <translation>RAM диск 2 (EDD 2)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="902"/>
+        <location filename="qtMainWindow.cpp" line="887"/>
         <source>Load and assign RAM Disk 2 image...</source>
         <translation>Загрузить и назначить образ RAM-диска 2...</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="904"/>
+        <location filename="qtMainWindow.cpp" line="889"/>
         <source>Load and assign RAM Disk 2 image (Shift-Alt-E)</source>
         <oldsource>Load and assign RAM Disk 2 image</oldsource>
         <translation>Загрузить и назначить образ RAM-диска 2 (Shift-Alt-E)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="958"/>
+        <location filename="qtMainWindow.cpp" line="943"/>
         <source>Exit</source>
         <translation>Выход</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="959"/>
+        <location filename="qtMainWindow.cpp" line="944"/>
         <source>Exit (Alt-X)</source>
         <translation>Выход (Alt-X)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="970"/>
-        <location filename="qtMainWindow.cpp" line="972"/>
+        <location filename="qtMainWindow.cpp" line="955"/>
+        <location filename="qtMainWindow.cpp" line="957"/>
         <source>Platform</source>
         <translation>Платформа</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="976"/>
+        <location filename="qtMainWindow.cpp" line="961"/>
         <source>Select platform (Alt-F9)</source>
         <oldsource>Select platform</oldsource>
         <translation>Выбор платформы (Alt-F9)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="991"/>
+        <location filename="qtMainWindow.cpp" line="976"/>
         <source>Platform configuration...</source>
         <translation>Конфигурация платформы...</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="992"/>
+        <location filename="qtMainWindow.cpp" line="977"/>
         <source>Configure current platform (Alt-F8)</source>
         <translation>Конфигурация текущей платформы (Alt-F8)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1005"/>
+        <location filename="qtMainWindow.cpp" line="990"/>
         <source>Reset</source>
         <translation>Сброс</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1006"/>
+        <location filename="qtMainWindow.cpp" line="991"/>
         <source>Reset (Alt-F11)</source>
         <translation>Сброс (Alt-F11)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1018"/>
+        <location filename="qtMainWindow.cpp" line="1003"/>
         <source>Pause</source>
         <translation>Пауза</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1020"/>
+        <location filename="qtMainWindow.cpp" line="1005"/>
         <source>Pause (Pause, Alt-P)</source>
         <translation>Пауза (Pause, Alt-P)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1036"/>
+        <location filename="qtMainWindow.cpp" line="1021"/>
         <source>Fast forward (End)</source>
         <translation>Ускорение (End)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1045"/>
+        <location filename="qtMainWindow.cpp" line="1030"/>
         <source>Temporary full throttle (Alt-End)</source>
         <oldsource>Full Throttle (Alt-End)</oldsource>
         <translation>Полная скорость, врем. (Alt-End)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1053"/>
+        <location filename="qtMainWindow.cpp" line="1038"/>
         <source>Speed up</source>
         <translation>Увеличить скорость</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1054"/>
+        <location filename="qtMainWindow.cpp" line="1039"/>
         <source>Speed up (Alt-PgUp)</source>
         <translation>Увеличить скорость (Alt-PgUp)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1063"/>
+        <location filename="qtMainWindow.cpp" line="1048"/>
         <source>Speed down</source>
         <translation>Уменьшить скорость</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1064"/>
+        <location filename="qtMainWindow.cpp" line="1049"/>
         <source>Speed down (Alt-PgDn)</source>
         <translation>Уменьшить скорость (Alt-PgDn)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1073"/>
+        <location filename="qtMainWindow.cpp" line="1058"/>
         <source>Speed up (fine)</source>
         <translation>Увеличить скорость (точн.)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1074"/>
+        <location filename="qtMainWindow.cpp" line="1059"/>
         <source>Fine speed up (Alt-Up)</source>
         <translation>Точнее увеличить скорость (Alt-Up)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1083"/>
+        <location filename="qtMainWindow.cpp" line="1068"/>
         <source>Speed down (fine)</source>
         <translation>Уменьшить скорость (точн.)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1084"/>
+        <location filename="qtMainWindow.cpp" line="1069"/>
         <source>Fine speed down (Alt-Down)</source>
         <translation>Точнее уменьшить скорость (Alt-Down)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1093"/>
+        <location filename="qtMainWindow.cpp" line="1078"/>
         <source>Normal speed</source>
         <translation>Нормальная скорость</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1094"/>
+        <location filename="qtMainWindow.cpp" line="1079"/>
         <source>Normal speed (Alt-Home)</source>
         <translation>Нормальная скорость (Alt-Home)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1103"/>
+        <location filename="qtMainWindow.cpp" line="1088"/>
         <source>Maximum speed (toggle)</source>
         <translation>Полная скорость (фикс.)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1105"/>
+        <location filename="qtMainWindow.cpp" line="1090"/>
         <source>Maximum speed (Alt-Del)</source>
         <translation>Полная скорость, врем. (Alt-Del)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1116"/>
+        <location filename="qtMainWindow.cpp" line="1101"/>
         <source>Debug...</source>
         <translation>Отладчик...</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1117"/>
+        <location filename="qtMainWindow.cpp" line="1102"/>
         <source>Debug (Alt-D)</source>
         <translation>Отладчик (Alt-D)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1131"/>
+        <location filename="qtMainWindow.cpp" line="1116"/>
         <source>Settings</source>
         <translation>Настройки</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1134"/>
+        <location filename="qtMainWindow.cpp" line="1119"/>
         <source>Emulator settings...</source>
         <translation>Настройки эмулятора...</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1135"/>
+        <location filename="qtMainWindow.cpp" line="1120"/>
         <source>Emulator settings (Alt-F12)</source>
         <translation>Настройки эмулятора (Alt-F12)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1147"/>
+        <location filename="qtMainWindow.cpp" line="1132"/>
         <source>Take screenshot...</source>
         <translation>Сделать скриншот...</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1148"/>
+        <location filename="qtMainWindow.cpp" line="1133"/>
         <source>Take screenshot (Alt-H)</source>
         <translation>Сделать скриншот (Alt-H)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1159"/>
+        <location filename="qtMainWindow.cpp" line="1144"/>
         <source>Copy screenshot</source>
         <translation>Копировать экран</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1170"/>
+        <location filename="qtMainWindow.cpp" line="1155"/>
         <source>Copy text screen</source>
         <translation>Копировать текстовый экран</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1181"/>
+        <location filename="qtMainWindow.cpp" line="1166"/>
         <source>Paste text</source>
         <translation>Вставить текст</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1209"/>
+        <location filename="qtMainWindow.cpp" line="1194"/>
         <source>Jcuken</source>
         <translation>Йцукен</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1211"/>
+        <location filename="qtMainWindow.cpp" line="1196"/>
         <source>Jcuken (Alt-J)</source>
         <translation>Йцукен (Alt-J)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1221"/>
+        <location filename="qtMainWindow.cpp" line="1206"/>
         <source>Smart</source>
         <translation>«Умная» раскладка</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1223"/>
+        <location filename="qtMainWindow.cpp" line="1208"/>
         <source>Smart (Alt-K)</source>
         <translation>«Умная» раскладка (Alt-K)</translation>
     </message>
     <message>
         <location filename="qtMainWindow.cpp" line="175"/>
-        <location filename="qtMainWindow.cpp" line="1194"/>
-        <location filename="qtMainWindow.cpp" line="1242"/>
+        <location filename="qtMainWindow.cpp" line="1179"/>
+        <location filename="qtMainWindow.cpp" line="1227"/>
         <source>Keyboard layout</source>
         <translation>Раскладка клавиатуры</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1260"/>
+        <location filename="qtMainWindow.cpp" line="1245"/>
         <source>Tape hook</source>
         <translation>Перехват магнитофона</translation>
     </message>
     <message>
         <location filename="qtMainWindow.cpp" line="176"/>
-        <location filename="qtMainWindow.cpp" line="1279"/>
+        <location filename="qtMainWindow.cpp" line="1264"/>
         <source>Color mode</source>
         <translation>Режим цвета</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1289"/>
+        <location filename="qtMainWindow.cpp" line="1274"/>
         <source>Black &amp;&amp; white</source>
         <translation>Черно-белый</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1341"/>
+        <location filename="qtMainWindow.cpp" line="1326"/>
         <source>Visible area</source>
         <translation>Видимая область</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1343"/>
+        <location filename="qtMainWindow.cpp" line="1328"/>
         <source>Show only visible area (Alt-V)</source>
         <translation>Показать видимую область (Alt-V)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1472"/>
+        <location filename="qtMainWindow.cpp" line="1457"/>
         <source>Mute</source>
         <translation>Без звука</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1474"/>
+        <location filename="qtMainWindow.cpp" line="1459"/>
         <source>Mute (Alt-M)</source>
         <translation>Без звука (Alt-M)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1862"/>
+        <location filename="qtMainWindow.cpp" line="1883"/>
         <source>Color (Tolkalin)</source>
         <translation>Цветной (схема Толкалина)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1870"/>
+        <location filename="qtMainWindow.cpp" line="1891"/>
         <source>Color (Akimenko)</source>
         <translation>Цветной (схема Акименко)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1888"/>
-        <location filename="qtMainWindow.cpp" line="1908"/>
-        <location filename="qtMainWindow.cpp" line="1928"/>
-        <location filename="qtMainWindow.cpp" line="1970"/>
+        <location filename="qtMainWindow.cpp" line="1909"/>
+        <location filename="qtMainWindow.cpp" line="1929"/>
+        <location filename="qtMainWindow.cpp" line="1949"/>
+        <location filename="qtMainWindow.cpp" line="1991"/>
         <source>Color</source>
         <translation>Цветной</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1949"/>
+        <location filename="qtMainWindow.cpp" line="1970"/>
         <source>4-color</source>
         <translation>4-цветный</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1957"/>
+        <location filename="qtMainWindow.cpp" line="1978"/>
         <source>8-color</source>
         <translation>8-цветный</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1326"/>
+        <location filename="qtMainWindow.cpp" line="1311"/>
         <source>Color mode (Alt-C)</source>
         <translation>Режим цвета (Alt-C)</translation>
     </message>
@@ -778,15 +778,15 @@
     </message>
     <message>
         <location filename="qtMainWindow.cpp" line="667"/>
-        <location filename="qtMainWindow.cpp" line="704"/>
-        <location filename="qtMainWindow.cpp" line="740"/>
-        <location filename="qtMainWindow.cpp" line="776"/>
-        <location filename="qtMainWindow.cpp" line="819"/>
-        <location filename="qtMainWindow.cpp" line="3561"/>
-        <location filename="qtMainWindow.cpp" line="3583"/>
-        <location filename="qtMainWindow.cpp" line="3605"/>
-        <location filename="qtMainWindow.cpp" line="3627"/>
-        <location filename="qtMainWindow.cpp" line="3650"/>
+        <location filename="qtMainWindow.cpp" line="701"/>
+        <location filename="qtMainWindow.cpp" line="734"/>
+        <location filename="qtMainWindow.cpp" line="767"/>
+        <location filename="qtMainWindow.cpp" line="807"/>
+        <location filename="qtMainWindow.cpp" line="3551"/>
+        <location filename="qtMainWindow.cpp" line="3573"/>
+        <location filename="qtMainWindow.cpp" line="3595"/>
+        <location filename="qtMainWindow.cpp" line="3617"/>
+        <location filename="qtMainWindow.cpp" line="3640"/>
         <source>Unmount</source>
         <translation>Извлечь диск</translation>
     </message>
@@ -811,62 +811,62 @@
         <translation>Запись без сохранения</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="673"/>
-        <location filename="qtMainWindow.cpp" line="710"/>
-        <location filename="qtMainWindow.cpp" line="746"/>
-        <location filename="qtMainWindow.cpp" line="782"/>
-        <location filename="qtMainWindow.cpp" line="825"/>
+        <location filename="qtMainWindow.cpp" line="671"/>
+        <location filename="qtMainWindow.cpp" line="705"/>
+        <location filename="qtMainWindow.cpp" line="738"/>
+        <location filename="qtMainWindow.cpp" line="771"/>
+        <location filename="qtMainWindow.cpp" line="811"/>
         <source>Auto mount on startup</source>
         <translation>Автоматически подключать при запуске</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="689"/>
+        <location filename="qtMainWindow.cpp" line="686"/>
         <source>Disk B</source>
         <translation>Диск B</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="692"/>
+        <location filename="qtMainWindow.cpp" line="689"/>
         <source>Select disk B image...</source>
         <translation>Выбрать образ диска B...</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="844"/>
+        <location filename="qtMainWindow.cpp" line="829"/>
         <source>RAM Disk (EDD)</source>
         <translation>RAM диск (EDD)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1160"/>
+        <location filename="qtMainWindow.cpp" line="1145"/>
         <source>Copy screenshot to clipboard (Alt-Ins)</source>
         <translation>Копировать экран в буфер обмена (Alt-Ins)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1250"/>
+        <location filename="qtMainWindow.cpp" line="1235"/>
         <source>Capture printer output (Shift-Alt-P)</source>
         <translation>Захват вывода на принтер</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1272"/>
-        <location filename="qtMainWindow.cpp" line="1274"/>
+        <location filename="qtMainWindow.cpp" line="1257"/>
+        <location filename="qtMainWindow.cpp" line="1259"/>
         <source>Mute tape output</source>
         <translation>Не воспроизводить звук магнитофона</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1282"/>
+        <location filename="qtMainWindow.cpp" line="1267"/>
         <source>Black &amp;&amp; white original</source>
         <translation>Черно-белый ориг.</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1355"/>
+        <location filename="qtMainWindow.cpp" line="1340"/>
         <source>Aspect</source>
         <translation>Соотношение сторон</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1357"/>
+        <location filename="qtMainWindow.cpp" line="1342"/>
         <source>Original aspect ratio (Alt-R)</source>
         <translation>Оригинальное соотношение сторон (Alt-R)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1369"/>
+        <location filename="qtMainWindow.cpp" line="1354"/>
         <source>Wide screen (16:9)</source>
         <oldsource>Wide screen</oldsource>
         <translation>Широкоэкранный режим (16:9)</translation>
@@ -880,22 +880,22 @@
         <translation type="vanished">Сглаживание (Alt-S)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1443"/>
+        <location filename="qtMainWindow.cpp" line="1428"/>
         <source>Font</source>
         <translation>Шрифт</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1445"/>
+        <location filename="qtMainWindow.cpp" line="1430"/>
         <source>Advanced font (Alt-F)</source>
         <translation>Альтернативный шрифт (Alt-F)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1461"/>
+        <location filename="qtMainWindow.cpp" line="1446"/>
         <source>Fast Reset</source>
         <translation>Быстрый сброс</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1484"/>
+        <location filename="qtMainWindow.cpp" line="1469"/>
         <source>View</source>
         <translation>Отображение</translation>
     </message>
@@ -933,27 +933,27 @@
     </message>
     <message>
         <location filename="qtDebug.cpp" line="343"/>
-        <location filename="qtMainWindow.cpp" line="1769"/>
+        <location filename="qtMainWindow.cpp" line="1754"/>
         <source>Fullscreen mode</source>
         <translation>Полноэкранный режим</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1781"/>
+        <location filename="qtMainWindow.cpp" line="1766"/>
         <source>Full-windowed mode</source>
         <translation>Полнооконный режим</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1798"/>
+        <location filename="qtMainWindow.cpp" line="1783"/>
         <source>Platform help...</source>
         <translation>Справка по платформе...</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1804"/>
+        <location filename="qtMainWindow.cpp" line="1789"/>
         <source>Show help on current platform</source>
         <translation>Показать краткую информацию по текущей платформе</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1936"/>
+        <location filename="qtMainWindow.cpp" line="1957"/>
         <source>Color Module</source>
         <translation>Блок цветности</translation>
     </message>
@@ -967,266 +967,266 @@
         <translation type="vanished">Предустановки отображения</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1262"/>
+        <location filename="qtMainWindow.cpp" line="1247"/>
         <source>Tape hook (Alt-T)</source>
         <translation>Перехват магнитофона (Alt-T)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1317"/>
+        <location filename="qtMainWindow.cpp" line="1302"/>
         <source>Grayscale</source>
         <translation>Градации серого</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1371"/>
+        <location filename="qtMainWindow.cpp" line="1356"/>
         <source>Wide screen (16:9) (Alt-N)</source>
         <translation>Широкоэранный ТВ (16:9) (Alt-N)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1383"/>
+        <location filename="qtMainWindow.cpp" line="1368"/>
         <source>Smoothing / postprocessing</source>
         <translation>Сглаживание / постобработка</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1386"/>
+        <location filename="qtMainWindow.cpp" line="1371"/>
         <source>Nearest</source>
         <translation>Нет</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1393"/>
+        <location filename="qtMainWindow.cpp" line="1378"/>
         <source>Sharp (pixel edges)</source>
         <translation>Границы пикселей</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1400"/>
+        <location filename="qtMainWindow.cpp" line="1385"/>
         <source>Bilinear</source>
         <translation>Билинейное</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1407"/>
+        <location filename="qtMainWindow.cpp" line="1392"/>
         <source>Custom shader</source>
         <translation>Шейдер</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1416"/>
+        <location filename="qtMainWindow.cpp" line="1401"/>
         <source>Desaturate</source>
         <translation>Убрать цвет</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1423"/>
+        <location filename="qtMainWindow.cpp" line="1408"/>
         <source>Smoothing mode (Alt-S)</source>
         <translation>Режим сглаживания (Alt-S)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1428"/>
+        <location filename="qtMainWindow.cpp" line="1413"/>
         <source>Custom shaders</source>
         <translation>Шейдеры</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1463"/>
+        <location filename="qtMainWindow.cpp" line="1448"/>
         <source>Fast Reset (Alt-U)</source>
         <translation>Быстрый сброс (Alt-U)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1486"/>
-        <location filename="qtMainWindow.cpp" line="1742"/>
+        <location filename="qtMainWindow.cpp" line="1471"/>
+        <location filename="qtMainWindow.cpp" line="1727"/>
         <source>Window size</source>
         <translation>Размер окна</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1491"/>
+        <location filename="qtMainWindow.cpp" line="1476"/>
         <source>Fixed: 1x</source>
         <translation>1x</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1516"/>
+        <location filename="qtMainWindow.cpp" line="1501"/>
         <source>Fixed: 2x</source>
         <translation>2x</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1541"/>
+        <location filename="qtMainWindow.cpp" line="1526"/>
         <source>Fixed: 3x</source>
         <translation>3x</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1555"/>
+        <location filename="qtMainWindow.cpp" line="1540"/>
         <source>Fixed: 4x</source>
         <translation>4x</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1569"/>
+        <location filename="qtMainWindow.cpp" line="1554"/>
         <source>Fixed: 5x</source>
         <translation>5x</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1505"/>
+        <location filename="qtMainWindow.cpp" line="1490"/>
         <source>Fixed: 1.5x</source>
         <translation>1.5x</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1530"/>
+        <location filename="qtMainWindow.cpp" line="1515"/>
         <source>Fixed: 2.5x</source>
         <translation>2.5x</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1722"/>
+        <location filename="qtMainWindow.cpp" line="1707"/>
         <source>Resizable</source>
         <translation>Изменяемый</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1736"/>
+        <location filename="qtMainWindow.cpp" line="1721"/>
         <source>Preserve size</source>
         <translation>Сохранять размер</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1584"/>
+        <location filename="qtMainWindow.cpp" line="1569"/>
         <source>Fixed size</source>
         <translation>Фиксированный</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1753"/>
+        <location filename="qtMainWindow.cpp" line="1738"/>
         <source>Capture mouse</source>
         <translation>Захватывать мышь</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1757"/>
+        <location filename="qtMainWindow.cpp" line="1742"/>
         <source>Capture mouse pointer (relative mouse mode)</source>
         <translation>Захватывать указатель мыши (относительный режим)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1818"/>
+        <location filename="qtMainWindow.cpp" line="1803"/>
         <source>Auto save settings</source>
         <oldsource>Autosave settings</oldsource>
         <translation>Автоматически сохранять настройки</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1827"/>
+        <location filename="qtMainWindow.cpp" line="1812"/>
         <source>Reset settings</source>
         <translation>Сброс настроек</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1828"/>
+        <location filename="qtMainWindow.cpp" line="1813"/>
         <source>Current platform and common settings...</source>
         <oldsource>Current platform settings...</oldsource>
         <translation>для текущей платформы и общие...</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1829"/>
+        <location filename="qtMainWindow.cpp" line="1814"/>
         <source>All settings...</source>
         <translation>все настройки...</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1875"/>
+        <location filename="qtMainWindow.cpp" line="1896"/>
         <source>Color (Apogey)</source>
         <translation>Цветной (схема Апогея)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1975"/>
+        <location filename="qtMainWindow.cpp" line="1996"/>
         <source>Color (Journal)</source>
         <translation>Цветной (журнальный)</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="2112"/>
+        <location filename="qtMainWindow.cpp" line="2133"/>
         <source>Paused</source>
         <translation>Пауза</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="2114"/>
+        <location filename="qtMainWindow.cpp" line="2135"/>
         <source>Max</source>
         <translation>Макс.</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="2139"/>
+        <location filename="qtMainWindow.cpp" line="2160"/>
         <source>Reading RK file:</source>
         <translation>Чтение RK-файла:</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="2143"/>
+        <location filename="qtMainWindow.cpp" line="2164"/>
         <source>Writing RK file:</source>
         <translation>Запись RK-файла:</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="2147"/>
+        <location filename="qtMainWindow.cpp" line="2168"/>
         <source>Reading MSX file:</source>
         <translation>Чтение MSX-файла:</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="2151"/>
+        <location filename="qtMainWindow.cpp" line="2172"/>
         <source>Writing MSX file:</source>
         <translation>Запись MSX-файла:</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="2155"/>
+        <location filename="qtMainWindow.cpp" line="2176"/>
         <source>Writing RFS file:</source>
         <translation>Запись RFS-файла:</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="2159"/>
+        <location filename="qtMainWindow.cpp" line="2180"/>
         <source>Reading RFS file:</source>
         <translation>Чтение RFS-файла:</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="2163"/>
+        <location filename="qtMainWindow.cpp" line="2184"/>
         <source>Writing ZX tape file:</source>
         <translation>Запись файла ZX:</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="2167"/>
+        <location filename="qtMainWindow.cpp" line="2188"/>
         <source>Reading ZX tape file:</source>
         <translation>Чтение файла ZX:</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="2186"/>
+        <location filename="qtMainWindow.cpp" line="2207"/>
         <source>Printing to:</source>
         <translation>Печать в файл:</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="2194"/>
+        <location filename="qtMainWindow.cpp" line="2215"/>
         <source>Writing wave file:</source>
         <translation>Запись wave-файла:</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="2198"/>
+        <location filename="qtMainWindow.cpp" line="2219"/>
         <source>Playing wave file:</source>
         <translation>Проигрывание wave-файла:</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="2215"/>
+        <location filename="qtMainWindow.cpp" line="2236"/>
         <source>Pasting</source>
         <translation>Вставка текста</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="3322"/>
+        <location filename="qtMainWindow.cpp" line="3312"/>
         <source>Emu80: warning</source>
         <translation>Emu80: предупреждение</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="3336"/>
+        <location filename="qtMainWindow.cpp" line="3326"/>
         <source>Emu80 Warning</source>
         <translation>Emu80: предупреждение</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="3323"/>
+        <location filename="qtMainWindow.cpp" line="3313"/>
         <source>Reset current platform and common settings?</source>
         <oldsource>Reset current platform settings?</oldsource>
         <translation>Сбросить настройки для текущей платформы и общие?</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="3337"/>
+        <location filename="qtMainWindow.cpp" line="3327"/>
         <source>Reset all settings?</source>
         <translation>Сбросить все настройки?</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="3534"/>
+        <location filename="qtMainWindow.cpp" line="3524"/>
         <source>Mounted:</source>
         <oldsource>Mounted: </oldsource>
         <translation>Подключен:</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="3566"/>
-        <location filename="qtMainWindow.cpp" line="3588"/>
-        <location filename="qtMainWindow.cpp" line="3610"/>
-        <location filename="qtMainWindow.cpp" line="3632"/>
-        <location filename="qtMainWindow.cpp" line="3662"/>
+        <location filename="qtMainWindow.cpp" line="3556"/>
+        <location filename="qtMainWindow.cpp" line="3578"/>
+        <location filename="qtMainWindow.cpp" line="3600"/>
+        <location filename="qtMainWindow.cpp" line="3622"/>
+        <location filename="qtMainWindow.cpp" line="3652"/>
         <source>Unmount </source>
         <translation>Извлечь</translation>
     </message>
@@ -1235,24 +1235,24 @@
         <translation type="vanished">Отвязать </translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="3701"/>
-        <location filename="qtMainWindow.cpp" line="3746"/>
+        <location filename="qtMainWindow.cpp" line="3691"/>
+        <location filename="qtMainWindow.cpp" line="3736"/>
         <source>Save </source>
         <translation>Сохранить </translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="3893"/>
-        <location filename="qtMainWindow.cpp" line="3896"/>
+        <location filename="qtMainWindow.cpp" line="3883"/>
+        <location filename="qtMainWindow.cpp" line="3886"/>
         <source>Shader</source>
         <translation>Шейдер</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="3938"/>
+        <location filename="qtMainWindow.cpp" line="3928"/>
         <source>JCUKEN</source>
         <translation>ЙЦУКЕН</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="3941"/>
+        <location filename="qtMainWindow.cpp" line="3931"/>
         <source>&quot;Smart&quot;</source>
         <translation>«Умная»</translation>
     </message>
@@ -1269,17 +1269,17 @@
         <translation type="vanished">Вписать</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1796"/>
+        <location filename="qtMainWindow.cpp" line="1781"/>
         <source>Help</source>
         <translation>Помощь</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1810"/>
+        <location filename="qtMainWindow.cpp" line="1795"/>
         <source>About...</source>
         <translation>О программе...</translation>
     </message>
     <message>
-        <location filename="qtMainWindow.cpp" line="1811"/>
+        <location filename="qtMainWindow.cpp" line="1796"/>
         <source>About</source>
         <translation>О программе</translation>
     </message>
@@ -2182,9 +2182,14 @@
         <translation>Мышь Kempston</translation>
     </message>
     <message>
-        <location filename="qtZxConfig.ui" line="86"/>
+        <location filename="qtZxConfig.ui" line="104"/>
+        <source>Mouse wheel</source>
+        <oldsource>Wheel</oldsource>
+        <translation>Колесо мыши</translation>
+    </message>
+    <message>
         <source>Kempston mouse wheel</source>
-        <translation>Колесо мыши Kempston</translation>
+        <translation type="vanished">Колесо мыши Kempston</translation>
     </message>
 </context>
 </TS>
