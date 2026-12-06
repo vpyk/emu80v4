@@ -293,6 +293,8 @@ void Pk8000Renderer::renderLine(int nLine)
     for (int i = m_curBlankingPixel; i < 320; i++)
         m_blankingPixels[(i + m_pixelsPerOutInstruction) % 320] = m_blanking ? BS_BLANK : BS_NORMAL;
 
+    // Keep the mode 0 color timing when the last character uses all eight pixels.
+    const int colorStart = 59 + m_offsetX + (m_showBorder && m_mode == 0 ? 2 : 0);
     uint32_t* linePtr;
 
     if (m_showBorder) {
@@ -302,9 +304,8 @@ void Pk8000Renderer::renderLine(int nLine)
             *linePtr++ = 0;
 
         if (nLine < 71 || nLine > 262 || /*m_blanking ||*/ m_mode > 2) {
-            uint32_t* borderPixels = m_bgScanlinePixels + 59 + m_offsetX;
             for(int i = 0; i < m_sizeX - m_offsetX; i++)
-                *linePtr++ = *borderPixels++;
+                *linePtr++ = m_bgScanlinePixels[(colorStart + i) % 320];
             return;
         }
     } else {
@@ -325,22 +326,17 @@ void Pk8000Renderer::renderLine(int nLine)
     int row = nLine / 8;
     int line = nLine % 8;
 
-    uint8_t bt;
-
     switch (m_mode) {
     case 0:
         for (int pos = 0; pos < 40; pos++) {
             uint8_t chr = m_screenMemoryBanks[m_bank][(m_txtBase & ~0x0400) + row * 64 + pos];
-            bt = m_screenMemoryBanks[m_bank][m_sgBase + chr * 8 + line];
-            for (int i = 0; i < 6; i++) {
-                uint32_t color = (bt & 0x80 ? m_fgScanlinePixels : m_bgScanlinePixels)[59 + m_offsetX + pos * 6 + i];
+            uint8_t bt = m_screenMemoryBanks[m_bank][m_sgBase + chr * 8 + line];
+            const int charWidth = m_showBorder && pos == 39 ? 8 : 6;
+            for (int i = 0; i < charWidth; i++) {
+                uint32_t color = (bt & 0x80 ? m_fgScanlinePixels : m_bgScanlinePixels)[(colorStart + pos * 6 + i) % 320];
                 *linePtr++ = color;
                 bt <<= 1;
             }
-        }
-        if (m_showBorder) {
-            *linePtr++ = (bt & 0x80 ? m_fgScanlinePixels : m_bgScanlinePixels)[59 + m_offsetX + 39 * 6 + 1];
-            *linePtr++ = (bt & 0x40 ? m_fgScanlinePixels : m_bgScanlinePixels)[59 + m_offsetX + 39 * 6 + 2];
         }
         break;
     case 1:
