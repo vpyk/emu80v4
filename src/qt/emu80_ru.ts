@@ -111,6 +111,586 @@
     </message>
 </context>
 <context>
+    <name>DbgAddBreakpointDialog</name>
+    <message>
+        <location filename="qtDbgBreakpoints.cpp"/>
+        <source>Add breakpoint</source>
+        <translation>Новая точка останова</translation>
+    </message>
+    <message>
+        <location filename="qtDbgBreakpoints.cpp"/>
+        <source>Type:</source>
+        <translation>Тип:</translation>
+    </message>
+    <message>
+        <location filename="qtDbgBreakpoints.cpp"/>
+        <source>Address (hex):</source>
+        <translation>Адрес (hex):</translation>
+    </message>
+</context>
+<context>
+    <name>DbgBreakpointsModel</name>
+    <message>
+        <location filename="qtDbgBreakpoints.cpp"/>
+        <source>Stop on every (skip + 1)-th hit; %1 hit(s) to skip before the next stop</source>
+        <translation>Остановка на каждом (skip + 1)-м срабатывании; до следующей остановки пропустить: %1</translation>
+    </message>
+    <message>
+        <location filename="qtDbgBreakpoints.cpp"/>
+        <source>#</source>
+        <translation>№</translation>
+    </message>
+    <message>
+        <location filename="qtDbgBreakpoints.cpp"/>
+        <source>Type</source>
+        <translation>Тип</translation>
+    </message>
+    <message>
+        <location filename="qtDbgBreakpoints.cpp"/>
+        <source>Address</source>
+        <translation>Адрес</translation>
+    </message>
+    <message>
+        <location filename="qtDbgBreakpoints.cpp"/>
+        <source>Skip</source>
+        <translation>Пропуск</translation>
+    </message>
+    <message>
+        <location filename="qtDbgBreakpoints.cpp"/>
+        <source>Hits</source>
+        <translation>Срабатывания</translation>
+    </message>
+    <message>
+        <location filename="qtDbgBreakpoints.cpp"/>
+        <source>Owner</source>
+        <translation>Владелец</translation>
+    </message>
+    <message>
+        <location filename="qtDbgBreakpoints.cpp"/>
+        <source>Comment</source>
+        <translation>Комментарий</translation>
+    </message>
+</context>
+<context>
+    <name>DbgBreakpointsPanel</name>
+    <message>
+        <location filename="qtDbgBreakpoints.cpp"/>
+        <source>Add...</source>
+        <translation>Добавить...</translation>
+    </message>
+    <message>
+        <location filename="qtDbgBreakpoints.cpp"/>
+        <source>Remove</source>
+        <translation>Удалить</translation>
+    </message>
+    <message>
+        <location filename="qtDbgBreakpoints.cpp"/>
+        <source>Remove all</source>
+        <translation>Удалить все</translation>
+    </message>
+</context>
+<context>
+    <name>DbgCodeView</name>
+    <message>
+        <location filename="qtDbgCodeView.cpp"/>
+        <source>Go to address</source>
+        <translation>Переход по адресу</translation>
+    </message>
+    <message>
+        <location filename="qtDbgCodeView.cpp"/>
+        <source>Address (hex):</source>
+        <translation>Адрес (hex):</translation>
+    </message>
+</context>
+<context>
+    <name>DbgFontDialog</name>
+    <message>
+        <location filename="qtDbgFontDialog.cpp"/>
+        <source>Debugger font</source>
+        <translation>Шрифт отладчика</translation>
+    </message>
+    <message>
+        <location filename="qtDbgFontDialog.cpp"/>
+        <source>Built-in (%1)</source>
+        <translation>Встроенный (%1)</translation>
+    </message>
+    <message>
+        <location filename="qtDbgFontDialog.cpp"/>
+        <source>Font:</source>
+        <translation>Шрифт:</translation>
+    </message>
+    <message>
+        <location filename="qtDbgFontDialog.cpp"/>
+        <source>Size:</source>
+        <translation>Размер:</translation>
+    </message>
+    <message>
+        <location filename="qtDbgFontDialog.cpp"/>
+        <source>Line spacing:</source>
+        <translation>Межстрочный интервал:</translation>
+    </message>
+</context>
+<context>
+    <name>DbgMemFileDialog</name>
+    <message>
+        <location filename="qtDbgMemFile.cpp"/>
+        <source>%1 bytes to %2-%3</source>
+        <translation>%1 байт в %2-%3</translation>
+    </message>
+    <message>
+        <location filename="qtDbgMemFile.cpp"/>
+        <source>%1 bytes</source>
+        <translation>%1 байт</translation>
+    </message>
+    <message>
+        <location filename="qtDbgMemFile.cpp"/>
+        <source>%1 of %2 bytes read back differ from the file: the memory may be read-only</source>
+        <translation>После записи %1 из %2 байт отличаются от файла: возможно, память доступна только для чтения</translation>
+    </message>
+    <message>
+        <location filename="qtDbgMemFile.cpp"/>
+        <source>Address (hex):</source>
+        <translation>Адрес (hex):</translation>
+    </message>
+    <message>
+        <location filename="qtDbgMemFile.cpp"/>
+        <source>Addresses (hex):</source>
+        <translation>Адреса (hex):</translation>
+    </message>
+    <message>
+        <location filename="qtDbgMemFile.cpp"/>
+        <source>Binary files (*.bin);;All files (*)</source>
+        <translation>Двоичные файлы (*.bin);;Все файлы (*)</translation>
+    </message>
+    <message>
+        <location filename="qtDbgMemFile.cpp"/>
+        <source>Can&apos;t read the file %1</source>
+        <translation>Не удалось прочитать файл %1</translation>
+    </message>
+    <message>
+        <location filename="qtDbgMemFile.cpp"/>
+        <source>Can&apos;t write the file %1</source>
+        <translation>Не удалось записать файл %1</translation>
+    </message>
+    <message>
+        <location filename="qtDbgMemFile.cpp"/>
+        <source>Choose a file</source>
+        <translation>Выбрать файл</translation>
+    </message>
+    <message>
+        <location filename="qtDbgMemFile.cpp"/>
+        <source>File:</source>
+        <translation>Файл:</translation>
+    </message>
+    <message>
+        <location filename="qtDbgMemFile.cpp"/>
+        <source>Load memory</source>
+        <translation>Загрузка памяти</translation>
+    </message>
+    <message>
+        <location filename="qtDbgMemFile.cpp"/>
+        <source>Load</source>
+        <translation>Загрузить</translation>
+    </message>
+    <message>
+        <location filename="qtDbgMemFile.cpp"/>
+        <source>Memory:</source>
+        <translation>Память:</translation>
+    </message>
+    <message>
+        <location filename="qtDbgMemFile.cpp"/>
+        <source>Save memory</source>
+        <translation>Сохранение памяти</translation>
+    </message>
+    <message>
+        <location filename="qtDbgMemFile.cpp"/>
+        <source>Save</source>
+        <translation>Сохранить</translation>
+    </message>
+    <message>
+        <location filename="qtDbgMemFile.cpp"/>
+        <source>The address must be from %1 to %2</source>
+        <translation>Адрес должен быть от %1 до %2</translation>
+    </message>
+    <message>
+        <location filename="qtDbgMemFile.cpp"/>
+        <source>The end address is less than the start one</source>
+        <translation>Конечный адрес меньше начального</translation>
+    </message>
+    <message>
+        <location filename="qtDbgMemFile.cpp"/>
+        <source>The file %1 exists. Overwrite it?</source>
+        <translation>Файл %1 существует. Перезаписать?</translation>
+    </message>
+    <message>
+        <location filename="qtDbgMemFile.cpp"/>
+        <source>The file (%1 bytes) doesn&apos;t fit in memory from this address</source>
+        <translation>Файл (%1 байт) не помещается в память с этого адреса</translation>
+    </message>
+    <message>
+        <location filename="qtDbgMemFile.cpp"/>
+        <source>The file is empty</source>
+        <translation>Файл пуст</translation>
+    </message>
+    <message>
+        <location filename="qtDbgMemFile.cpp"/>
+        <source>The file is not found</source>
+        <translation>Файл не найден</translation>
+    </message>
+    <message>
+        <location filename="qtDbgMemFile.cpp"/>
+        <source>Whole memory</source>
+        <translation>Вся память</translation>
+    </message>
+    <message>
+        <location filename="qtDbgMemFile.cpp"/>
+        <source>to</source>
+        <translation>до</translation>
+    </message>
+</context>
+<context>
+    <name>DbgMemPanel</name>
+    <message>
+        <location filename="qtDbgMemView.cpp"/>
+        <source>RK-86</source>
+        <translation>РК86</translation>
+    </message>
+    <message>
+        <location filename="qtDbgMemView.cpp"/>
+        <source>KOI-8</source>
+        <translation>КОИ-8</translation>
+    </message>
+    <message>
+        <location filename="qtDbgMemView.cpp"/>
+        <source>Code page of the characters</source>
+        <translation>Таблица символов</translation>
+    </message>
+    <message>
+        <location filename="qtDbgMemView.cpp"/>
+        <source>Find</source>
+        <translation>Найти</translation>
+    </message>
+    <message>
+        <location filename="qtDbgMemView.cpp"/>
+        <source>Hex bytes (C3 00 F8) or text in quotes (&quot;TEXT&quot;); Enter, F3 - find next, Shift-F3 - find previous</source>
+        <translation>Байты в hex (C3 00 F8) или текст в кавычках (&quot;ТЕКСТ&quot;); Enter, F3 — найти далее, Shift-F3 — найти назад</translation>
+    </message>
+    <message>
+        <location filename="qtDbgMemView.cpp"/>
+        <source>Invalid search pattern</source>
+        <translation>Неверный образец поиска</translation>
+    </message>
+    <message>
+        <location filename="qtDbgMemView.cpp"/>
+        <source>Not found</source>
+        <translation>Не найдено</translation>
+    </message>
+    <message>
+        <location filename="qtDbgMemView.cpp"/>
+        <source>Address (hex), Enter to go</source>
+        <translation>Адрес (hex), Enter — перейти</translation>
+    </message>
+    <message>
+        <location filename="qtDbgMemView.cpp"/>
+        <source>Address:</source>
+        <translation>Адрес:</translation>
+    </message>
+    <message>
+        <location filename="qtDbgMemView.cpp"/>
+        <source>Breakpoint on read</source>
+        <translation>Точка останова по чтению</translation>
+    </message>
+    <message>
+        <location filename="qtDbgMemView.cpp"/>
+        <source>Breakpoint on write</source>
+        <translation>Точка останова по записи</translation>
+    </message>
+    <message>
+        <location filename="qtDbgMemView.cpp"/>
+        <source>Breakpoint on access</source>
+        <translation>Точка останова по обращению</translation>
+    </message>
+    <message>
+        <location filename="qtDbgMemView.cpp"/>
+        <source>Show in code</source>
+        <translation>Показать в коде</translation>
+    </message>
+</context>
+<context>
+    <name>DbgDevicesView</name>
+    <message>
+        <location filename="qtDbgDevicesView.cpp"/>
+        <source>No device information</source>
+        <translation>Нет информации об устройствах</translation>
+    </message>
+</context>
+<context>
+    <name>DbgStackView</name>
+    <message>
+        <location filename="qtDbgStackView.cpp"/>
+        <source>Show value in code</source>
+        <translation>Значение — в коде</translation>
+    </message>
+    <message>
+        <location filename="qtDbgStackView.cpp"/>
+        <source>Show value in memory</source>
+        <translation>Значение — в памяти</translation>
+    </message>
+    <message>
+        <location filename="qtDbgStackView.cpp"/>
+        <source>Show stack item in memory</source>
+        <translation>Ячейка стека — в памяти</translation>
+    </message>
+</context>
+<context>
+    <name>DbgWindow</name>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Save memory...</source>
+        <translation>Сохранить память...</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Load memory...</source>
+        <translation>Загрузить память...</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Go to panel</source>
+        <translation>Перейти к панели</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Memory</source>
+        <translation>Память</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Next panel</source>
+        <translation>Следующая панель</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Previous panel</source>
+        <translation>Предыдущая панель</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Show in memory</source>
+        <translation>Показать в памяти</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Font...</source>
+        <translation>Шрифт...</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Reset layout</source>
+        <translation>Сбросить раскладку</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Devices</source>
+        <translation>Устройства</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Stack</source>
+        <translation>Стек</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Reset tick counter</source>
+        <translation>Сбросить счетчик тактов</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Ticks: +%1, total: %2</source>
+        <translation>Такты: +%1, всего: %2</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Ticks: total %1</source>
+        <translation>Такты: всего %1</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>CPU ticks of the last run (since the previous stop) and since the counter reset</source>
+        <translation>Такты процессора за последний запуск (с предыдущей остановки) и с момента сброса счетчика</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Breakpoints</source>
+        <translation>Точки останова</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Memory %1</source>
+        <translation>Память %1</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>View</source>
+        <translation>Вид</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Registers</source>
+        <translation>Регистры</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Code</source>
+        <translation>Код</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Toggle breakpoint</source>
+        <translation>Точка останова</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Set PC to cursor</source>
+        <translation>Установить PC на курсор</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Go to PC</source>
+        <translation>Перейти к PC</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Go to address...</source>
+        <translation>Перейти по адресу...</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Debugger: %1</source>
+        <translation>Отладчик: %1</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Debug</source>
+        <translation>Отладка</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Run</source>
+        <translation>Продолжить</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Break</source>
+        <translation>Остановить</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Step into</source>
+        <translation>Шаг с заходом</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Step over</source>
+        <translation>Шаг без захода</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Step out</source>
+        <translation>Выполнить до выхода из подпрограммы</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Run to cursor</source>
+        <translation>Выполнить до курсора</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Skip instruction</source>
+        <translation>Пропустить команду</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Into</source>
+        <comment>tool bar</comment>
+        <translation>Шаг</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Over</source>
+        <comment>tool bar</comment>
+        <translation>Шаг через</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Out</source>
+        <comment>tool bar</comment>
+        <translation>Выход</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>To cursor</source>
+        <comment>tool bar</comment>
+        <translation>До курсора</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Skip</source>
+        <comment>tool bar</comment>
+        <translation>Пропустить</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Running. The data shown is from the last stop</source>
+        <translation>Выполняется. Показаны данные последней остановки</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>break</source>
+        <translation>по запросу</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>breakpoint #%1</source>
+        <translation>точка останова №%1</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>step</source>
+        <translation>шаг</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>timer</source>
+        <translation>таймер</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>HLT</source>
+        <translation>команда HLT</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>illegal instruction</source>
+        <translation>недопустимая команда</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Stopped</source>
+        <translation>Остановлено</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>Stopped: %1</source>
+        <translation>Остановлено: %1</translation>
+    </message>
+    <message>
+        <location filename="qtDbgWindow.cpp"/>
+        <source>(by MCP)</source>
+        <translation>(MCP)</translation>
+    </message>
+</context>
+<context>
     <name>HelpDialog</name>
     <message>
         <location filename="qtHelpDialog.ui" line="14"/>
@@ -1393,7 +1973,65 @@
     </message>
 </context>
 <context>
+    <name>QObject</name>
+    <message>
+        <location filename="qtDbgBreakpoints.cpp"/>
+        <source>Execution</source>
+        <translation>Выполнение</translation>
+    </message>
+    <message>
+        <location filename="qtDbgBreakpoints.cpp"/>
+        <source>Memory read</source>
+        <translation>Чтение памяти</translation>
+    </message>
+    <message>
+        <location filename="qtDbgBreakpoints.cpp"/>
+        <source>Memory write</source>
+        <translation>Запись в память</translation>
+    </message>
+    <message>
+        <location filename="qtDbgBreakpoints.cpp"/>
+        <source>Memory access</source>
+        <translation>Обращение к памяти</translation>
+    </message>
+    <message>
+        <location filename="qtDbgBreakpoints.cpp"/>
+        <source>Port read</source>
+        <translation>Чтение порта</translation>
+    </message>
+    <message>
+        <location filename="qtDbgBreakpoints.cpp"/>
+        <source>Port write</source>
+        <translation>Запись в порт</translation>
+    </message>
+    <message>
+        <location filename="qtDbgBreakpoints.cpp"/>
+        <source>Port access</source>
+        <translation>Обращение к порту</translation>
+    </message>
+</context>
+<context>
     <name>SettingsDialog</name>
+    <message>
+        <location filename="qtSettingsDialog.ui"/>
+        <source>Debugger window (all platforms)</source>
+        <translation>Окно отладчика (все платформы)</translation>
+    </message>
+    <message>
+        <location filename="qtSettingsDialog.ui"/>
+        <source>Classic</source>
+        <translation>Классическое</translation>
+    </message>
+    <message>
+        <location filename="qtSettingsDialog.ui"/>
+        <source>Always used for CPUs other than 8080 and Z80</source>
+        <translation>Всегда используется для процессоров, отличных от 8080 и Z80</translation>
+    </message>
+    <message>
+        <location filename="qtSettingsDialog.ui"/>
+        <source>New (dockable panels)</source>
+        <translation>Новое (с панелями)</translation>
+    </message>
     <message>
         <location filename="qtSettingsDialog.ui" line="20"/>
         <source>Settings</source>

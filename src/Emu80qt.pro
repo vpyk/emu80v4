@@ -293,6 +293,40 @@ MOC_DIR = $${BUILDDIR}/moc
 RCC_DIR = $${BUILDDIR}/qrc
 UI_DIR = $${BUILDDIR}/ui
 
+# Qt debugger. It can be left out (e.g. in a legacy build) with: qmake NO_QT_DEBUGGER=1;
+# then only the classic debug window is available.
+isEmpty(NO_QT_DEBUGGER) {
+    DEFINES += QT_DEBUGGER
+    SOURCES += \
+        qt/qtDebugger.cpp \
+        qt/qtDbgWindow.cpp \
+        qt/qtDbgCodeView.cpp \
+        qt/qtDbgStyle.cpp \
+        qt/qtDbgIcons.cpp \
+        qt/qtDbgRegsView.cpp \
+        qt/qtDbgMemView.cpp \
+        qt/qtDbgMemFile.cpp \
+        qt/qtDbgFontDialog.cpp \
+        qt/qtDbgBreakpoints.cpp \
+        qt/qtDbgStackView.cpp \
+        qt/qtDbgDevicesView.cpp
+    HEADERS += \
+        qt/qtDbgCompat.h \
+        qt/qtDebugger.h \
+        qt/qtDbgWindow.h \
+        qt/qtDbgCodeView.h \
+        qt/qtDbgStyle.h \
+        qt/qtDbgIcons.h \
+        qt/qtDbgRegsView.h \
+        qt/qtDbgMemView.h \
+        qt/qtDbgMemFile.h \
+        qt/qtDbgFontDialog.h \
+        qt/qtDbgBreakpoints.h \
+        qt/qtDbgStackView.h \
+        qt/qtDbgDevicesView.h
+    RESOURCES += qt/dbgfont.qrc
+}
+
 # MCP Server support — enable with: qmake MCP_SERVER=1 src/Emu80qt.pro
 # or set environment variable: MCP_SERVER=1 qmake src/Emu80qt.pro
 isEmpty(MCP_SERVER):MCP_SERVER = $$(MCP_SERVER)
@@ -310,4 +344,4 @@ isEmpty(MCP_SERVER):MCP_SERVER = $$(MCP_SERVER)
 
 INSTALLDIR = ~/emu80
 QMAKE_EXTRA_TARGETS += install
-install.commands = mkdir -p $$INSTALLDIR && mkdir -p $$INSTALLDIR/_settings && cp $$TARGET $$INSTALLDIR && cp -r dist/* $$INSTALLDIR && cp COPYING.txt $$INSTALLDIR && cp whatsnew.txt $$INSTALLDIR && cp -r doc/* $$INSTALLDIR
+install.commands = mkdir -p $$INSTALLDIR && mkdir -p $$INSTALLDIR/_settings && cp $$TARGET $$INSTALLDIR && cp -r dist/* $$INSTALLDIR && cp COPYING.txt $$INSTALLDIR && cp THIRD-PARTY-LICENSES.txt $$INSTALLDIR && cp whatsnew.txt $$INSTALLDIR && cp -r doc/* $$INSTALLDIR
