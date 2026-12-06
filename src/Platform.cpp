@@ -33,7 +33,8 @@
 #include "FileLoader.h"
 #include "Keyboard.h"
 #include "RamDisk.h"
-#include "Debugger.h"
+#include "DebugWindow.h"
+#include "DebugSession.h"
 #include "KbdTapper.h"
 #include "MouseDevice.h"
 
@@ -201,11 +202,17 @@ Platform::~Platform()
 {
     Platform::shutdown();
 
+    // The debugger goes first: its breakpoints are to be detached from a live CPU
+    delete m_debugger;
+    m_debugger = nullptr;
+    delete m_debugSession;
+    m_debugSession = nullptr;
+
+    // The emulation may be stopped in the debugger of this platform
+    g_emulation->debugCancel(m_cpu);
+
     for (auto it = m_objList.begin(); it != m_objList.end(); it++)
         delete *it;
-
-    if (m_debugger)
-        delete m_debugger;
 }
 
 
@@ -311,11 +318,20 @@ void Platform::sysReq(SysReq sr)
                 m_loader->chooseAndLoadFile(true);
             }
             break;
-        case SR_DEBUG:
-            // show debugger
-            g_emulation->debugRequest(m_cpu);
-            //showDebugger();
+        case SR_DEBUG: {
+            DebugSession* session = getDebugSession();
+            if (!session || !isDebuggerUiSupported())
+                break; // nothing to show the stop in
+            if (session->isRunning())
+                session->requestBreak(DC_UI); // showDebugger() is called on stop
+            else {
+                // already stopped (e.g. by an external client): just open the debugger UI
+                createDebugger();
+                if (m_debugger)
+                    m_debugger->startDebug();
+            }
             break;
+        }
         case SR_LOADRAMDISK:
             if (m_ramDisk)
                 m_ramDisk->loadFromFile();
@@ -449,30 +465,70 @@ void Platform::draw()
 }
 
 
+// Called by the emulation repeatedly while it is stopped in the debugger
 void Platform::showDebugger()
 {
-    if (m_cpu->getType() == Cpu::CPU_8080 || m_cpu->getType() == Cpu::CPU_Z80) {
-        if (!m_debugger)
-            createDebugger();
-        m_debugger->startDebug();
-    }
+    DebugSession* session = getDebugSession();
+    if (!session || !session->onStop())
+        return;
+
+    // The debugger UI shows up only on its own stops; a stop of an external
+    // client (MCP) only refreshes the UI if it is open
+    if (session->getStopClient() == DC_UI) {
+        createDebugger();
+        if (m_debugger)
+            m_debugger->startDebug();
+        else
+            session->run(DC_UI); // no UI for this CPU (e.g. a stop on HLT): don't hang
+    } else if (m_debugger)
+        m_debugger->refreshDebug();
 }
 
 
+#ifdef WASM_DBG
+// The debugger UI of the wasm build is the web debugger outside the emulator. It works
+// with the debug session itself (see wasmDbgCalls.cpp) and only has to be told of stops.
+class WebDebugger : public IDebugger
+{
+public:
+    void startDebug() override {palDebugRequest();}
+};
+#endif
+
+
+// Creates the debugger UI of the build
 void Platform::createDebugger()
 {
-    if (m_debugger)
+    if (m_debugger || !getDebugSession() || !isDebuggerUiSupported())
         return;
 
-#if (!defined PAL_WASM || !defined WASM_DBG) && !defined MCP_SERVER
-    m_debugger = new DebugWindow(this);
-    m_debugger->initDbgWindow();
-    m_debugger->setCaption("Debug: " + m_window->getCaption());
+#ifdef WASM_DBG
+    m_debugger = new WebDebugger;
 #else
-    m_debugger = new ExternalDebugger(this);
+    DebugWindow* dbgWnd = new DebugWindow(this);
+    dbgWnd->initDbgWindow();
+    dbgWnd->setCaption("Debug: " + m_window->getCaption());
+    m_debugger = dbgWnd;
 #endif
 }
 
+
+DebugSession* Platform::getDebugSession()
+{
+    if (!m_debugSession && m_cpu) {
+        CpuDebugTarget* target = CpuDebugTarget::create(m_cpu);
+        if (target)
+            m_debugSession = new DebugSession(this, target);
+    }
+    return m_debugSession;
+}
+
+
+// The debugger UI of the build (debug window or web debugger) supports 8080 and Z80 only
+bool Platform::isDebuggerUiSupported()
+{
+    return dynamic_cast<Cpu8080Compatible*>(m_cpu) != nullptr;
+}
 
 
 void Platform::updateDebugger()

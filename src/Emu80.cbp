@@ -133,7 +133,14 @@
 		<Unit filename="Crt8275Renderer.h" />
 		<Unit filename="CrtRenderer.cpp" />
 		<Unit filename="CrtRenderer.h" />
-		<Unit filename="Debugger.cpp" />
+		<Unit filename="Breakpoints.cpp" />
+		<Unit filename="Breakpoints.h" />
+		<Unit filename="DebugSession.cpp" />
+		<Unit filename="DebugTarget.cpp" />
+		<Unit filename="DebugSession.h" />
+		<Unit filename="DebugTarget.h" />
+		<Unit filename="DebugWindow.cpp" />
+		<Unit filename="DebugWindow.h" />
 		<Unit filename="Debugger.h" />
 		<Unit filename="DiskImage.cpp" />
 		<Unit filename="DiskImage.h" />

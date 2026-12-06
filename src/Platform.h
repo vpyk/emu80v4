@@ -41,6 +41,7 @@ class DebugWindow;
 class MouseDevice;
 class KbdTapper;
 class IDebugger;
+class DebugSession;
 
 
 class Platform : public ParentObject
@@ -84,9 +85,12 @@ class Platform : public ParentObject
         uint64_t getCpuClock();
         uint64_t getCpuElapsedTicks();
 
-        IDebugger* getDebugger() {return m_debugger;}
+        IDebugger* getDebugger() {return m_debugger;} // debugger UI, nullptr if not created yet
+        DebugSession* getDebugSession(); // created on first use, nullptr if the CPU is not supported
+        const std::list<EmuObject*>& getObjects() {return m_objList;}
 
         void createDebugger();
+        bool isDebuggerUiSupported();
         void showDebugger();
         void updateDebugger();
         void reqScreenUpdateForDebug();
@@ -124,6 +128,7 @@ class Platform : public ParentObject
         int m_defConfigTabId = 0;
 
         IDebugger* m_debugger = nullptr;
+        DebugSession* m_debugSession = nullptr;
         uint64_t m_emuCpuTicksAtReset = 0;
 
         std::string m_helpFile = "";

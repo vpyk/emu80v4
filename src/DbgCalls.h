@@ -25,9 +25,9 @@
 class Platform;
 class PalWindow;
 class DebugWindow;
+class IDebugger;
 
 Platform* emuGetPlatform(PalWindow* wnd);
 IDebugger* emuGetDebugger(PalWindow* wnd);
-void emuCreateDebugger(PalWindow* wnd);
 
 #endif // EMUCALLS_H

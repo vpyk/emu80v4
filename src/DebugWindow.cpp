@@ -23,19 +23,19 @@
 #include <string.h>
 
 #include "Globals.h"
-#include "Debugger.h"
+#include "DebugWindow.h"
 #include "Emulation.h"
 #include "Platform.h"
 #include "Pal.h"
 #include "PalFile.h"
+#include "DebugSession.h"
 
 #include "CpuZ80.h"
-#include "Cpu8080dasm.h"
-#include "CpuZ80dasm.h"
 
 using namespace std;
 
-DebugWindow::DebugWindow(Platform* platform) : IDebugger(platform)
+
+DebugWindow::DebugWindow(Platform* platform)
 {
     m_windowType = EWT_DEBUG;
 
@@ -129,6 +129,8 @@ DebugWindow::DebugWindow(Platform* platform) : IDebugger(platform)
     m_cpu = static_cast<Cpu8080Compatible*>(m_platform->getCpu());
     m_z80cpu = dynamic_cast<CpuZ80*>(m_cpu);
     m_as = m_cpu->getAddrSpace();
+    m_session = m_platform->getDebugSession();
+    m_bps = m_session->getBreakpoints();
 
     m_z80Mode = m_z80cpu != nullptr;
 
@@ -136,8 +138,6 @@ DebugWindow::DebugWindow(Platform* platform) : IDebugger(platform)
 
     int bytesToRead = (256 + 128) * 12;
     m_font = palReadFile("dbgfont.bin", bytesToRead);
-
-    m_isRunning = true;
 
     for (int i = 0; i < 100; i++)
         for (int j = 0; j < 50; j++) {
@@ -203,34 +203,46 @@ void DebugWindow::setLayout(bool isCompact)
 
 void DebugWindow::closeRequest()
 {
-    run();
+    if (isRunning())
+        hide(); // the emulation was resumed by another client
+    else
+        run();
 }
 
 
 void DebugWindow::startDebug()
 {
-    if (!m_isRunning)
-        return;
-
-    /*if (m_tempBp && m_tempBp->getHookAddr() != m_cpu->getPC()) {
-        resetCpuClock();
-        m_resetCpuClockFlag = false;
-    }*/
-
-    m_isRunning = false;
-
-    if (m_tempBp) {
-        delete m_tempBp;
-        m_tempBp = nullptr;
-    }
-
-    m_stateNum = 1 - m_stateNum;
-    fillCpuStatus();
-    codeGotoPc();
+    refreshState();
     invalidate();
     show();
     updateEmuScreen();
     draw();
+}
+
+
+void DebugWindow::refreshDebug()
+{
+    if (!isVisible())
+        return;
+
+    refreshState();
+    invalidate();
+    updateEmuScreen();
+    draw();
+}
+
+
+void DebugWindow::refreshState()
+{
+    // a new stop: the previous state is kept to highlight the changes
+    unsigned stopCount = m_session->getStopCount();
+    if (stopCount != m_lastStopCount) {
+        m_lastStopCount = stopCount;
+        m_stateNum = 1 - m_stateNum;
+    }
+
+    fillCpuStatus();
+    codeGotoPc();
 }
 
 
@@ -297,6 +309,7 @@ void DebugWindow::putString(string s)
 
 void DebugWindow::preparePixelBuffer()
 {
+    updateBpList();
     drawDbgFrame();
     displayCpuStatus();
     displayObjectDbgInfo();
@@ -357,6 +370,12 @@ void DebugWindow::draw()
     m_resetKeys = debOpt.resetKeys;
 
     m_codePage = m_platform->getCodePage();
+
+    unsigned bpChangeCount = m_bps->getChangeCount();
+    if (bpChangeCount != m_bpChangeCount) {
+        m_bpChangeCount = bpChangeCount;
+        invalidate();
+    }
 
     checkForInput();
 
@@ -681,10 +700,6 @@ void DebugWindow::fillCpuStatus()
         m_states[m_stateNum].mem_sp[i] = memByte(m_states[m_stateNum].sp - 13 + i);
         m_states[m_stateNum].mem_mem_hl[i] = memByte(m_states[m_stateNum].word_mem_hl - 13 + i);
         m_states[m_stateNum].mem_mem_sp[i] = memByte(m_states[m_stateNum].word_mem_sp - 13 + i);
-        if (m_z80cpu) {
-            m_states[m_stateNum].mem_ix[i] = memByte(m_states[m_stateNum].de - 13 + i);
-            m_states[m_stateNum].mem_iy[i] = memByte(m_states[m_stateNum].sp - 13 + i);
-        }
     }
 
     if (m_z80cpu) {
@@ -706,32 +721,26 @@ void DebugWindow::fillCpuStatus()
         m_states[m_stateNum].i = m_z80cpu->getI();
         m_states[m_stateNum].r = m_z80cpu->getR();
         m_states[m_stateNum].im = m_z80cpu->getIM();
+        for (uint16_t i = 0; i < 29; i++) {
+            m_states[m_stateNum].mem_ix[i] = memByte(m_states[m_stateNum].ix - 13 + i);
+            m_states[m_stateNum].mem_iy[i] = memByte(m_states[m_stateNum].iy - 13 + i);
+        }
     }
 }
 
 
+// 8080 code is shown in Z80 mnemonics on request (disassembler syntax 1)
 string DebugWindow::getInstructionMnemonic(uint16_t addr)
 {
-    string mnemo;
-
-    uint8_t buf[4];
-    buf[0] = memByte(addr);
-    buf[1] = memByte(addr + 1);
-    buf[2] = memByte(addr + 2);
-    buf[3] = memByte(addr + 3); // Z80
+    DisasmInstr instr;
+    m_session->getTarget()->disassemble(addr, instr, m_z80Mnemonics ? 1 : 0);
+    string mnemo = instr.text;
 
     if (!m_z80Mode && !m_z80Mnemonics) {
-        mnemo = i8080GetInstructionMnemonic(buf);
         if (!m_mnemo8080UpperCase)
             transform(mnemo.begin(), mnemo.end(), mnemo.begin(), ::tolower);
-        return mnemo;
-    } else {
-        unsigned length;
-        STEP_FLAG flag;
-        mnemo = cpu_disassemble_z80(addr, buf, length, flag);
-        if (m_mnemoZ80UpperCase)
-            transform(mnemo.begin(), mnemo.end(), mnemo.begin(), ::toupper);
-    }
+    } else if (m_mnemoZ80UpperCase)
+        transform(mnemo.begin(), mnemo.end(), mnemo.begin(), ::toupper);
 
     return mnemo;
 }
@@ -739,40 +748,9 @@ string DebugWindow::getInstructionMnemonic(uint16_t addr)
 
 int DebugWindow::getInstructionLength(uint16_t addr)
 {
-    uint8_t buf[4];
-    buf[0] = memByte(addr);
-    buf[1] = memByte(addr + 1); // Z80
-    buf[2] = memByte(addr + 2); // Z80
-    buf[3] = memByte(addr + 3); // Z80
-
-    if (!m_z80Mode && !m_z80Mnemonics) {
-        return i8080GetInstructionLength(buf);
-    }
-
-    unsigned length;
-    STEP_FLAG flag;
-    cpu_disassemble_z80(addr, buf, length, flag);
-    return length;
-}
-
-
-bool DebugWindow::getInstructionOverFlag(uint16_t addr)
-{
-    if (!m_z80Mode && !m_z80Mnemonics) {
-        uint8_t op = memByte(addr);
-        return (op & 0xcf) == 0xcd /* CALL */ || (op & 0xc7) == 0xc7 /* RST */ || (op & 0xc7) == 0xc4 /* Cx */;
-    }
-
-    uint8_t buf[4];
-    buf[0] = memByte(addr);
-    buf[1] = memByte(addr + 1); // Z80
-    buf[2] = memByte(addr + 2); // Z80
-    buf[3] = memByte(addr + 3); // Z80
-
-    unsigned length;
-    STEP_FLAG flag;
-    cpu_disassemble_z80(addr, buf, length, flag);
-    return (flag == SF_OVER);
+    DisasmInstr instr;
+    m_session->getTarget()->disassemble(addr, instr, m_z80Mnemonics ? 1 : 0);
+    return instr.length;
 }
 
 
@@ -881,16 +859,16 @@ void DebugWindow::displayCpuStatus()
     baseX = m_curLayout->regMemSmb.left + 12;
     first = m_compactMode ? 0 : 2;
     len = m_compactMode ? 29 : 27;
-    drawSymSeq(baseX, baseY++, m_states[m_stateNum].mem_hl + first, m_states[1-m_stateNum].mem_hl, len);
-    drawSymSeq(baseX, baseY++, m_states[m_stateNum].mem_bc + first, m_states[1-m_stateNum].mem_bc, len);
-    drawSymSeq(baseX, baseY++, m_states[m_stateNum].mem_de + first, m_states[1-m_stateNum].mem_de, len);
-    drawSymSeq(baseX, baseY++, m_states[m_stateNum].mem_sp + first, m_states[1-m_stateNum].mem_sp, len);
-    drawSymSeq(baseX, baseY++, m_states[m_stateNum].mem_mem_hl + first, m_states[1-m_stateNum].mem_mem_hl, len);
+    drawSymSeq(baseX, baseY++, m_states[m_stateNum].mem_hl + first, m_states[1-m_stateNum].mem_hl + first, len);
+    drawSymSeq(baseX, baseY++, m_states[m_stateNum].mem_bc + first, m_states[1-m_stateNum].mem_bc + first, len);
+    drawSymSeq(baseX, baseY++, m_states[m_stateNum].mem_de + first, m_states[1-m_stateNum].mem_de + first, len);
+    drawSymSeq(baseX, baseY++, m_states[m_stateNum].mem_sp + first, m_states[1-m_stateNum].mem_sp + first, len);
+    drawSymSeq(baseX, baseY++, m_states[m_stateNum].mem_mem_hl + first, m_states[1-m_stateNum].mem_mem_hl + first, len);
     if (!m_compactMode)
-        drawSymSeq(baseX, baseY++, m_states[m_stateNum].mem_mem_sp + first, m_states[1-m_stateNum].mem_mem_sp, len);
+        drawSymSeq(baseX, baseY++, m_states[m_stateNum].mem_mem_sp + first, m_states[1-m_stateNum].mem_mem_sp + first, len);
     if (m_z80Mode) {
-        drawSymSeq(baseX, baseY++, m_states[m_stateNum].mem_ix + first, m_states[1-m_stateNum].mem_ix, len);
-        drawSymSeq(baseX, baseY++, m_states[m_stateNum].mem_iy + first, m_states[1-m_stateNum].mem_iy, len);
+        drawSymSeq(baseX, baseY++, m_states[m_stateNum].mem_ix + first, m_states[1-m_stateNum].mem_ix + first, len);
+        drawSymSeq(baseX, baseY++, m_states[m_stateNum].mem_iy + first, m_states[1-m_stateNum].mem_iy + first, len);
     }
     baseY = m_curLayout->regMemHex.top + 1;
     baseX += m_compactMode ? 13 : 11;
@@ -914,10 +892,13 @@ void DebugWindow::drawHintBar()
 
     switch (m_mode) {
         case AM_CODE:
-            if (!m_swapF5F9)
-                s = "C/D/R/F/B,Tab,Esc-Section A-Addr F4-Here F5-B/p F7-Step F8-Over F9-Run";
-            else
-                s = "C/D/R/F/B,Tab,Esc-Section A-Addr F4-Here F5-Run F7-Step F8-Over F9-B/p";
+            // the compact layout has no room for F6-Out and U-Skip
+            s = "C/D/R/F/B,Tab,Esc-Section A-Addr F4-Here ";
+            s += m_swapF5F9 ? "F5-Run" : "F5-B/p";
+            if (!m_compactMode)
+                s += " F6-Out";
+            s += " F7-Step F8-Over ";
+            s += m_swapF5F9 ? "F9-B/p" : "F9-Run";
             if (!m_compactMode)
                 s += " U-Skip";
             if (!m_z80Mode) {
@@ -940,7 +921,7 @@ void DebugWindow::drawHintBar()
             break;
         case AM_BPOINTS:
             //s = "C/D/R/B,Tab,Esc-Section F2-Edit Enter-Goto";
-            s = "C/D/R/F/B,Tab,Esc-Section Enter-Goto";
+            s = "C/D/R/F/B,Tab,Esc-Section Enter-Goto Space-On/Off Del-Delete";
             break;
         case AM_INPUT:
             s = "Enter-Enter Esc-Cancel";
@@ -967,7 +948,9 @@ void DebugWindow::drawHintBar()
 
 void DebugWindow::processKey(PalKeyCode keyCode, bool isPressed)
 {
-    if (isPressed) {
+    // no commands while the emulation is running (resumed by another client)
+    if (isPressed && !isRunning()) {
+        updateBpList();
         m_needRepaint = true;
         if (m_mode == AM_INPUT)
             inputKbdProc(keyCode);
@@ -987,7 +970,7 @@ void DebugWindow::processKey(PalKeyCode keyCode, bool isPressed)
                     m_mode = AM_FLAGS;
                     break;
                 case PK_B:
-                    if (m_bpList.size() > 0)
+                    if (m_bpDescs.size() > 0)
                         m_mode = AM_BPOINTS;
                     break;
                 case PK_TAB:
@@ -1049,7 +1032,7 @@ void DebugWindow::processKey(PalKeyCode keyCode, bool isPressed)
 
 void DebugWindow::sendCmd(DebugCommand cmd)
 {
-    if (m_mode == AM_INPUT)
+    if (m_mode == AM_INPUT || (cmd != DCMD_REPAINT && isRunning()))
         return;
 
     switch(cmd) {
@@ -1072,6 +1055,9 @@ void DebugWindow::sendCmd(DebugCommand cmd)
     case DCMD_OVER:
         //over();
         processKey(PK_F8, true);
+        break;
+    case DCMD_OUT:
+        processKey(PK_F6, true);
         break;
     case DCMD_HERE:
         //here();
@@ -1120,8 +1106,9 @@ bool DebugWindow::checkRegion(const DbgRegion& rgn, int x, int y)
 
 void DebugWindow::mouseClick(int x, int y, PalMouseKey key)
 {
-    if (!translateCoords(x, y))
+    if (isRunning() || !translateCoords(x, y))
         return;
+    updateBpList();
 
     x /= m_chrW;
     y /= m_chrH;
@@ -1167,7 +1154,7 @@ void DebugWindow::mouseClick(int x, int y, PalMouseKey key)
     } else if (checkRegion(m_curLayout->flags, x, y)) {
         m_mode = AM_FLAGS;
         flagsClick(x - m_curLayout->flags.left, y - m_curLayout->flags.top, key);
-    } else if (checkRegion(m_curLayout->bpts, x, y) && (m_bpList.size() > 0)) {
+    } else if (checkRegion(m_curLayout->bpts, x, y) && (m_bpDescs.size() > 0)) {
         m_mode = AM_BPOINTS;
         bpointsClick(x - m_curLayout->bpts.left, y - m_curLayout->bpts.top, key);
     }
@@ -1201,15 +1188,8 @@ void DebugWindow::step()
     if (m_resetCpuClockFlag)
         resetCpuClock();
 
-    /*unsigned pc = m_states[m_stateNum].pc;
-    unsigned len = getInstructionLength(pc);
-    m_states[m_stateNum].pc += len;
-    codeGotoPc();*/
-    m_cpu->debugStepRequest();
-    m_isRunning = true;
-    checkForCurBreakpoint();
     m_resetCpuClockFlag = false;
-    g_emulation->debugRun();
+    m_session->stepInto(DC_UI);
 }
 
 
@@ -1218,12 +1198,10 @@ void DebugWindow::run()
     if (m_resetCpuClockFlag)
         resetCpuClock();
 
-    m_isRunning = true;
-    checkForCurBreakpoint();
     m_resetCpuClockFlag = true;
     if (m_resetKeys)
         m_platform->resetKeys();
-    g_emulation->debugRun();
+    m_session->run(DC_UI);
     hide();
     m_platform->getWindow()->bringToFront();
 }
@@ -1234,29 +1212,22 @@ void DebugWindow::over()
     if (m_resetCpuClockFlag)
         resetCpuClock();
 
-    unsigned pc = m_states[m_stateNum].pc;
-    unsigned len = getInstructionLength(pc);
-    bool over = getInstructionOverFlag(pc);
-
-    //uint8_t op = memByte(pc);
-    //over = (op & 0xcf) == 0xcd /* CALL */ || (op & 0xc7) == 0xc7 /* RST */ || (op & 0xc7) == 0xc4 /* Cx */;
-
-    if (over) {
-        // если пользователь нажал F8, пока не успела выполниться предудущая F8 или F4, ничего не делаем
-        if (m_tempBp)
-            return;
-        m_tempBp = new CodeBreakpoint(pc + len);
-        m_cpu->addHook(m_tempBp);
-
-        m_isRunning = true;
-        checkForCurBreakpoint();
-        m_resetCpuClockFlag = false;
-        if (m_resetKeys)
-            m_platform->resetKeys();
-        g_emulation->debugRun();
+    m_resetCpuClockFlag = false;
+    // a call is executed at full speed until it returns, the window is hidden meanwhile
+    if (m_session->stepOver(DC_UI))
         hide();
-    } else
-        step();
+}
+
+
+void DebugWindow::out()
+{
+    if (m_resetCpuClockFlag)
+        resetCpuClock();
+
+    m_resetCpuClockFlag = false;
+    // runs at full speed until the subroutine returns, the window is hidden meanwhile
+    m_session->stepOut(DC_UI);
+    hide();
 }
 
 
@@ -1265,8 +1236,12 @@ void DebugWindow::skip()
     unsigned pc = m_states[m_stateNum].pc;
     unsigned len = getInstructionLength(pc);
     m_cpu->setPC(pc + len);
-    m_isRunning = true;
-    startDebug();
+
+    m_stateNum = 1 - m_stateNum;
+    fillCpuStatus();
+    codeGotoPc();
+    invalidate();
+    draw();
 }
 
 
@@ -1277,68 +1252,38 @@ void DebugWindow::here()
 
     unsigned pc = m_codeLayout[m_codeHighlightedLine];
 
-    // если пользователь нажал F4, пока не успела выполниться предудущая F4 или F8, ничего не делаем
-    if (m_tempBp)
-        return;
-    m_tempBp = new CodeBreakpoint(pc);
-    m_cpu->addHook(m_tempBp);
-
-    m_isRunning = true;
-    checkForCurBreakpoint();
-
-    if (pc == m_states[m_stateNum].pc) {
-        m_tempBp->setSkipCount(1);
-    }
-
     m_resetCpuClockFlag = true;
     if (m_resetKeys)
         m_platform->resetKeys();
-    g_emulation->debugRun();
+    m_session->runTo(pc, DC_UI);
     hide();
 }
 
 
+// sets or removes an exec breakpoint at the highlighted line
 void DebugWindow::breakpoint()
 {
-    unsigned pc = m_codeLayout[m_codeHighlightedLine];
+    uint16_t pc = m_codeLayout[m_codeHighlightedLine];
 
-    // ищем точку останова
-    bool found = false;
-    BreakpointInfo bpInfo;
-    list<BreakpointInfo>::iterator it;
-    for (it = m_bpList.begin(); it != m_bpList.end(); it++)
-        if ((*it).addr == pc) {
-            found = true;
-            bpInfo = *it;
-            break;
-        }
-
-    if (found) {
-        // нашли, удаляем
-        delete bpInfo.codeBp;
-        m_bpList.erase(it);
-    } else {
-        // не нашли
-        /*if (m_bpList.size() >= 6) // ограничение на количество точек останова
-            return;*/
-        // ставим
-        CodeBreakpoint* cbp = new CodeBreakpoint(pc);
-        m_cpu->addHook(cbp);
-        bpInfo.addr = pc;
-        bpInfo.type = BT_EXEC;
-        bpInfo.codeBp = cbp;
-        m_bpList.push_back(bpInfo);
-    }
+    int id = m_bps->find(BT_EXEC, pc);
+    if (id >= 0)
+        m_bps->remove(id);
+    else
+        m_bps->add(BT_EXEC, pc, DC_UI);
 }
 
 
-// проверяет перед выполнением, не установлена ли точка останова на текущий PC
-void DebugWindow::checkForCurBreakpoint()
+bool DebugWindow::isRunning()
 {
-    for (auto it = m_bpList.begin(); it != m_bpList.end(); it++)
-        if ((*it).type == BT_EXEC && (*it).addr == m_states[m_stateNum].pc)
-            (*it).codeBp->setSkipCount(1);
+    return m_session->isRunning();
 }
+
+
+void DebugWindow::updateBpList()
+{
+    m_bps->list(m_bpDescs);
+}
+
 
 // ######## INPUT mode methods ########
 
@@ -1592,10 +1537,12 @@ void DebugWindow::codeDraw()
     if (pcLine >= 0)
         putChars(m_curLayout->code.left + 2, m_curLayout->code.top + pcLine, 0x10, 1);
 
-    setColors(12, 1);
-    for (auto it = m_bpList.begin(); it != m_bpList.end(); it++) {
+    for (auto& bp : m_bpDescs) {
+        if (bp.type != BT_EXEC)
+            continue;
+        setColors(bp.enabled ? 12 : 8, 1);
         for(int i = 0; i < m_curLayout->code.height; i++)
-            if (m_codeLayout[i] == (*it).addr && (*it).type == BT_EXEC)
+            if (m_codeLayout[i] == bp.addr)
                 putChars(m_curLayout->code.left + 1, m_curLayout->code.top + i, 0x0f, 1);
     }
 
@@ -1682,6 +1629,9 @@ void DebugWindow::codeKbdProc(PalKeyCode keyCode)
             break;
         case PK_F8:
             over();
+            break;
+        case PK_F6:
+            out();
             break;
         case PK_F9:
             m_swapF5F9 ? breakpoint() : run();
@@ -2180,24 +2130,28 @@ void DebugWindow::bpointsDraw()
 {
     //clearBlock(m_curLayout->bpts.left, m_curLayout->bpts.top, m_curLayout->bpts.left + m_curLayout->bpts.width - 1, m_curLayout->bpts.top + m_curLayout->bpts.height - 1, 1);
 
-    if (m_bpList.size() == 0) {
+    unsigned nBps = m_bpDescs.size();
+    unsigned height = m_curLayout->bpts.height;
+
+    if (nBps == 0) {
+        if (m_mode == AM_BPOINTS)
+            m_mode = AM_CODE; // the last breakpoint was removed by another client
+        m_curBpointLine = 0;
+        m_firstVisibleBpoint = 0;
         setColors(10, 1);
         putString(m_curLayout->bpts.left + (m_compactMode ? 1 : 3), m_curLayout->bpts.top + 1, "Emu80");
         putString(m_curLayout->bpts.left + (m_compactMode ? 2 : 4), m_curLayout->bpts.top + 2, "v.4");
-    } else {
-        if (m_firstVisibleBpoint > m_bpList.size() - m_curLayout->bpts.height)
-            m_firstVisibleBpoint = m_bpList.size() - m_curLayout->bpts.height;
-        if (m_curBpointLine >= m_bpList.size() - m_firstVisibleBpoint)
-            m_curBpointLine = m_bpList.size() - m_firstVisibleBpoint - 1;
-        auto it = m_bpList.begin();
-        advance(it, m_firstVisibleBpoint);
-        for (int i = 0; i < m_curLayout->bpts.height && unsigned(i) < m_bpList.size() + m_firstVisibleBpoint; i++) {
-            setColors(12, 1);
-            putString(m_curLayout->bpts.left + 2 , i + m_curLayout->bpts.top, int2Hex((*it).addr, 4));
-            setColors(7, 1);
-            putString(m_curLayout->bpts.left + 1, i + m_curLayout->bpts.top, "x");
-            it++;
-        }
+        return;
+    }
+
+    bpointsClamp();
+    for (unsigned i = 0; i < height && m_firstVisibleBpoint + i < nBps; i++) {
+        const BreakpointDesc& bp = m_bpDescs[m_firstVisibleBpoint + i];
+        // type letter: cyan for breakpoints of external clients (MCP)
+        setColors(bp.enabled ? (bp.owner == DC_UI ? 7 : 11) : 8, 1);
+        putString(m_curLayout->bpts.left + 1, i + m_curLayout->bpts.top, string(1, bpointTypeChar(bp.type)));
+        setColors(bp.enabled ? 12 : 8, 1);
+        putString(m_curLayout->bpts.left + 2, i + m_curLayout->bpts.top, int2Hex(bp.addr, 4));
     }
 
     if (m_mode == AM_BPOINTS)
@@ -2205,9 +2159,55 @@ void DebugWindow::bpointsDraw()
 }
 
 
+// keeps the current line and the scroll position within the list
+void DebugWindow::bpointsClamp()
+{
+    unsigned nBps = m_bpDescs.size();
+    unsigned height = m_curLayout->bpts.height;
+
+    if (nBps == 0) {
+        m_curBpointLine = 0;
+        m_firstVisibleBpoint = 0;
+        return;
+    }
+    if (m_firstVisibleBpoint + height > nBps)
+        m_firstVisibleBpoint = nBps > height ? nBps - height : 0;
+    if (m_curBpointLine >= height)
+        m_curBpointLine = height - 1;
+    if (m_firstVisibleBpoint + m_curBpointLine >= nBps)
+        m_curBpointLine = nBps - m_firstVisibleBpoint - 1;
+}
+
+
+// x - exec, r/w/a - memory read/write/access, i/o/p - port read (in)/write (out)/access
+char DebugWindow::bpointTypeChar(BreakpointType type)
+{
+    switch (type) {
+        case BT_EXEC:        return 'x';
+        case BT_READ:        return 'r';
+        case BT_WRITE:       return 'w';
+        case BT_ACSESS:      return 'a';
+        case BT_PORT_READ:   return 'i';
+        case BT_PORT_WRITE:  return 'o';
+        case BT_PORT_ACSESS: return 'p';
+    }
+    return '?';
+}
+
+
 // клавиатурный обработчик секции точек останова
 void DebugWindow::bpointsKbdProc(PalKeyCode keyCode)
 {
+    unsigned nBps = m_bpDescs.size();
+    unsigned height = m_curLayout->bpts.height;
+
+    if (nBps == 0) {
+        m_mode = AM_CODE;
+        return;
+    }
+    bpointsClamp();
+    const BreakpointDesc& bp = m_bpDescs[m_firstVisibleBpoint + m_curBpointLine];
+
     switch (keyCode) {
         case PK_UP:
             if (m_curBpointLine > 0)
@@ -2216,31 +2216,51 @@ void DebugWindow::bpointsKbdProc(PalKeyCode keyCode)
                 --m_firstVisibleBpoint;
             break;
         case PK_DOWN:
-            if (m_curBpointLine < m_bpList.size() - 1 && m_curBpointLine < unsigned(m_curLayout->bpts.height) - 1)
-                ++m_curBpointLine;
-            else if (m_curBpointLine == unsigned(m_curLayout->bpts.height) - 1 && m_curBpointLine < m_bpList.size() - 1)
-                ++m_firstVisibleBpoint;
+            if (m_firstVisibleBpoint + m_curBpointLine + 1 < nBps) {
+                if (m_curBpointLine + 1 < height)
+                    ++m_curBpointLine;
+                else
+                    ++m_firstVisibleBpoint;
+            }
             break;
         case PK_PGUP:
             m_curBpointLine = 0;
             m_firstVisibleBpoint = 0;
             break;
         case PK_PGDN:
-            if (m_bpList.size() < unsigned(m_curLayout->bpts.height))
-                m_curBpointLine = m_bpList.size() - 1;
+            if (nBps < height)
+                m_curBpointLine = nBps - 1;
             else {
-                m_curBpointLine = m_curLayout->bpts.height - 1;
-                m_firstVisibleBpoint = m_bpList.size() - m_curLayout->bpts.height;
+                m_curBpointLine = height - 1;
+                m_firstVisibleBpoint = nBps - height;
             }
             break;
         case PK_ENTER:
-        case PK_KP_ENTER: {
-            auto it = m_bpList.begin();
-            advance(it, m_curBpointLine + m_firstVisibleBpoint);
-            codeGotoAddr((*it).addr);
-            codeGotoAddr((*it).addr);
-            m_mode = AM_CODE;
-            break; }
+        case PK_KP_ENTER:
+            switch (getBreakpointClass(bp.type)) {
+                case BC_EXEC:
+                    codeGotoAddr(bp.addr);
+                    m_mode = AM_CODE;
+                    break;
+                case BC_MEM:
+                    dumpGotoAddr(bp.addr);
+                    m_mode = AM_DUMP;
+                    break;
+                default:
+                    break;
+            }
+            break;
+        case PK_SPACE:
+            m_bps->setEnabled(bp.id, !bp.enabled);
+            break;
+        case PK_DEL:
+            m_bps->remove(bp.id);
+            updateBpList();
+            if (m_bpDescs.empty())
+                m_mode = AM_CODE;
+            else
+                bpointsClamp();
+            break;
         default:
             m_needRepaint = false;
             break;
@@ -2251,7 +2271,7 @@ void DebugWindow::bpointsKbdProc(PalKeyCode keyCode)
 // обработчик событий мыши секции точек останова
 void DebugWindow::bpointsClick(int /*x*/, int y, PalMouseKey key)
 {
-    if (y >= int(m_bpList.size()))
+    if (y < 0 || m_firstVisibleBpoint + y >= m_bpDescs.size())
         return;
 
     switch (key) {
@@ -2259,6 +2279,7 @@ void DebugWindow::bpointsClick(int /*x*/, int y, PalMouseKey key)
         m_curBpointLine = y;
         break;
     case PM_LEFT_DBLCLICK:
+        m_curBpointLine = y;
         bpointsKbdProc(PK_ENTER);
         break;
     case PM_WHEEL_UP:
@@ -2267,473 +2288,15 @@ void DebugWindow::bpointsClick(int /*x*/, int y, PalMouseKey key)
     case PM_WHEEL_DOWN:
         bpointsKbdProc(PK_DOWN);
         break;
-    }
-}
-
-
-
-//##### Code Breakpoint class ####
-
-CodeBreakpoint::~CodeBreakpoint()
-{
-    if (m_cpu)
-        m_cpu->removeHook(this);
-}
-
-
-bool CodeBreakpoint::hookProc()
-{
-    ++m_hitCount;
-    if (m_remaining > 0) {
-        --m_remaining;
-        return false;
-    }
-    // Actual stop — reset counters.
-    m_remaining = m_skipCount;
-    m_hitCount = 0;
-    g_emulation->debugRequest(m_cpu);
-    return true;
-}
-
-
-
-//##### Data Breakpoint class ####
-
-DataBreakpoint::DataBreakpoint(uint16_t addr, BreakpointType type)
-    : m_addr(addr), m_type(type)
-{}
-
-DataBreakpoint::~DataBreakpoint()
-{
-    if (m_cpu)
-        m_cpu->removeDataBreakpoint(this);
-    m_cpu = nullptr;
-}
-
-bool DataBreakpoint::check(bool isWrite)
-{
-    ++m_hitCount;
-    if (m_remaining > 0) {
-        --m_remaining;
-        return false;
-    }
-    // BT_ACSESS/BT_PORT_ACSESS fire on any access; BT_WRITE/BT_PORT_WRITE only on
-    // writes; BT_READ/BT_PORT_READ only on reads.
-    bool shouldBreak = (m_type == BT_ACSESS || m_type == BT_PORT_ACSESS)
-                    || ((m_type == BT_WRITE || m_type == BT_PORT_WRITE) && isWrite)
-                    || ((m_type == BT_READ  || m_type == BT_PORT_READ)  && !isWrite);
-    if (shouldBreak) {
-        m_remaining = m_skipCount;
-        m_hitCount = 0;
-        g_emulation->debugRequest(m_cpu);
-    }
-    return shouldBreak;
-}
-
-
-
-#if defined(WASM_DBG) || defined(MCP_SERVER)
-
-//##### External Debugger class ####
-
-ExternalDebugger::ExternalDebugger(Platform* platform) : IDebugger(platform)
-{
-    m_platform = platform;
-
-    m_cpu = static_cast<Cpu8080Compatible*>(m_platform->getCpu());
-    m_as = m_cpu->getAddrSpace();
-
-    m_z80cpu = dynamic_cast<CpuZ80*>(m_cpu);
-    m_z80Mode = m_z80cpu != nullptr;
-
-    m_resetKeys = g_emulation->getDebuggerOptions().resetKeys;
-
-    m_isRunning = true;
-}
-
-
-ExternalDebugger::~ExternalDebugger()
-{
-    for (auto* dbp : m_dataBpList)
-        delete dbp;
-    m_dataBpList.clear();
-}
-
-
-int ExternalDebugger::getInstructionLength(uint16_t addr)
-{
-    uint8_t buf[4];
-    buf[0] = memByte(addr);
-    buf[1] = memByte(addr + 1); // Z80
-    buf[2] = memByte(addr + 2); // Z80
-    buf[3] = memByte(addr + 3); // Z80
-
-    if (!m_z80Mode) {
-        return i8080GetInstructionLength(buf);
-    }
-
-    unsigned length;
-    STEP_FLAG flag;
-    cpu_disassemble_z80(addr, buf, length, flag);
-    return length;
-}
-
-
-bool ExternalDebugger::getInstructionOverFlag(uint16_t addr)
-{
-    if (!m_z80Mode) {
-        uint8_t op = memByte(addr);
-        return (op & 0xcf) == 0xcd /* CALL */ || (op & 0xc7) == 0xc7 /* RST */ || (op & 0xc7) == 0xc4 /* Cx */;
-    }
-
-    uint8_t buf[4];
-    buf[0] = memByte(addr);
-    buf[1] = memByte(addr + 1); // Z80
-    buf[2] = memByte(addr + 2); // Z80
-    buf[3] = memByte(addr + 3); // Z80
-
-    unsigned length;
-    STEP_FLAG flag;
-    cpu_disassemble_z80(addr, buf, length, flag);
-    return (flag == SF_OVER);
-}
-
-
-void ExternalDebugger::dbgPause()
-{
-    if (!m_isRunning)
-        return;
-
-    m_isRunning = false;
-
-    if (m_tempBp) {
-        delete m_tempBp;
-        m_tempBp = nullptr;
-    }
-
-    palDebugRequest();
-}
-
-
-void ExternalDebugger::dbgRun()
-{
-    m_isRunning = true;
-
-    checkForCurBreakpoint();
-    g_emulation->debugRun();
-}
-
-
-void ExternalDebugger::dbgRunFor(unsigned ms)
-{
-    if (m_runForTimer)
-        dbgCleanupTimer();
-    m_runForTimer = new DebugElapsedTimer(m_cpu);
-    m_runForTimer->start(ms);
-    dbgRun();
-}
-
-
-void ExternalDebugger::dbgCleanupTimer()
-{
-    if (!m_runForTimer)
-        return;
-    m_runForTimer->stop();
-    delete m_runForTimer;
-    m_runForTimer = nullptr;
-}
-
-
-void ExternalDebugger::dbgStepIn()
-{
-    m_cpu->debugStepRequest();
-    m_isRunning = true;
-    checkForCurBreakpoint();
-    g_emulation->debugRun();
-}
-
-
-void ExternalDebugger::dbgStepOver()
-{
-    unsigned pc = m_cpu->getPC();
-    unsigned len = getInstructionLength(pc);
-    bool over = getInstructionOverFlag(pc);
-
-    if (over) {
-        if (m_tempBp)
-            return;
-        m_tempBp = new CodeBreakpoint(pc + len);
-        m_cpu->addHook(m_tempBp);
-
-        m_isRunning = true;
-        checkForCurBreakpoint();
-        if (m_resetKeys)
-            m_platform->resetKeys();
-        g_emulation->debugRun();
-    } else
-        dbgStepIn();
-}
-
-
-void ExternalDebugger::checkForCurBreakpoint()
-{
-    uint16_t pc = m_cpu->getPC();
-    for (auto it = m_bpList.begin(); it != m_bpList.end(); it++)
-        if ((*it).type == BT_EXEC && (*it).addr == pc && (*it).codeBp)
-            if ((*it).codeBp->getRemaining() == 0)
-                (*it).codeBp->setRemaining(1);
-}
-
-
-void ExternalDebugger::addBreakpoint(uint16_t addr)
-{
-    // ищем точку останова
-    bool found = false;
-    BreakpointInfo bpInfo;
-    list<BreakpointInfo>::iterator it;
-    for (it = m_bpList.begin(); it != m_bpList.end(); it++)
-        if ((*it).addr == addr) {
-            found = true;
-            bpInfo = *it;
-            break;
-        }
-
-    if (!found) {
-        CodeBreakpoint* cbp = new CodeBreakpoint(addr);
-        m_cpu->addHook(cbp);
-        bpInfo.addr = addr;
-        bpInfo.type = BT_EXEC;
-        bpInfo.codeBp = cbp;
-        m_bpList.push_back(bpInfo);
-    }
-}
-
-
-void ExternalDebugger::deleteBreakpoint(uint16_t addr)
-{
-    // ищем точку останова
-    bool found = false;
-    BreakpointInfo bpInfo;
-    list<BreakpointInfo>::iterator it;
-    for (it = m_bpList.begin(); it != m_bpList.end(); it++)
-        if ((*it).addr == addr) {
-            found = true;
-            bpInfo = *it;
-            break;
-        }
-
-    if (found) {
-        // нашли, удаляем
-        delete bpInfo.codeBp;
-        m_bpList.erase(it);
-    }
-}
-
-
-void ExternalDebugger::dbgSetBreakpoints(const std::list<uint16_t> &breakpoints)
-{
-    for (auto& addr: breakpoints)
-        addBreakpoint(addr);
-}
-
-
-void ExternalDebugger::dbgDelBreakpoints(const std::list<uint16_t> &breakpoints)
-{
-    for (auto& addr: breakpoints)
-        deleteBreakpoint(addr);
-}
-
-
-void ExternalDebugger::dbgSetRegister(Register reg, uint16_t value)
-{
-    switch (reg) {
-    case Register::af:
-        m_cpu->setAF(value);
-        break;
-    case Register::bc:
-        m_cpu->setBC(value);
-        break;
-    case Register::de:
-        m_cpu->setDE(value);
-        break;
-    case Register::hl:
-        m_cpu->setHL(value);
-        break;
-    case Register::sp:
-        m_cpu->setSP(value);
-        break;
-    case Register::pc:
-        m_cpu->setPC(value);
-        break;
-    case Register::iff:
-        m_cpu->setIFF(value & 1);
+    default:
         break;
     }
 }
 
 
-void ExternalDebugger::dbgWriteByte(uint16_t addr, uint8_t value)
+void DebugWindow::dumpGotoAddr(uint16_t addr)
 {
-    m_as->writeByte(addr, value);
+    // keeps the position of the current line in the dump, as address input does
+    m_dumpCurStartAddr = uint16_t((addr & 0xFFF0) - uint16_t((m_dumpCurAddr & 0xFFF0) - m_dumpCurStartAddr));
+    m_dumpCurAddr = addr;
 }
-
-
-void ExternalDebugger::dbgGetState(DbgCpuState& state)
-{
-    state.af = m_cpu->getAF();
-    state.bc = m_cpu->getBC();
-    state.de = m_cpu->getDE();
-    state.hl = m_cpu->getHL();
-    state.sp = m_cpu->getSP();
-    state.pc = m_cpu->getPC();
-    state.iff = m_cpu->getInte();
-    for (int i = 0; i <= 0xffff; i++)
-        state.mem[i] = memByte(i);
-
-    for (auto& bp: m_bpList)
-        state.breakpoints.push_back({bp.addr,
-            bp.codeBp ? bp.codeBp->getHitCount()  : 0,
-            bp.codeBp ? bp.codeBp->getSkipCount() : 0,
-            bp.codeBp ? bp.codeBp->getRemaining() : 0,
-            bp.codeBp ? bp.codeBp->getComment()   : ""});
-
-    for (auto* dbp: m_dataBpList)
-        state.dataBreakpoints.push_back({dbp->getAddr(), static_cast<int>(dbp->getType()),
-            dbp->getHitCount(), dbp->getSkipCount(), dbp->getRemaining(),
-            dbp->getComment()});
-
-    for (auto* dbp: m_portBpList)
-        state.portBreakpoints.push_back({dbp->getAddr(), static_cast<int>(dbp->getType()),
-            dbp->getHitCount(), dbp->getSkipCount(), dbp->getRemaining(),
-            dbp->getComment()});
-}
-
-
-void ExternalDebugger::dbgSetDataBreakpoint(uint16_t addr, BreakpointType type)
-{
-    // Remove any existing data breakpoint at this address from our list
-    // (addDataBreakpoint will replace it in the CPU map and delete the old one).
-    for (auto it = m_dataBpList.begin(); it != m_dataBpList.end(); ) {
-        if ((*it)->getAddr() == addr) {
-            delete *it;
-            it = m_dataBpList.erase(it);
-        } else {
-            ++it;
-        }
-    }
-
-    DataBreakpoint* dbp = new DataBreakpoint(addr, type);
-    if (m_cpu) {
-        dbp->setCpu(dynamic_cast<Cpu*>(m_cpu));
-        m_cpu->addDataBreakpoint(dbp);
-    }
-    m_dataBpList.push_back(dbp);
-}
-
-
-void ExternalDebugger::dbgDelDataBreakpoint(uint16_t addr, BreakpointType type)
-{
-    for (auto it = m_dataBpList.begin(); it != m_dataBpList.end(); ) {
-        if ((*it)->getAddr() == addr && (*it)->getType() == type) {
-            delete *it; // destructor calls removeDataBreakpoint on CPU
-            it = m_dataBpList.erase(it);
-        } else {
-            ++it;
-        }
-    }
-}
-
-
-void DebugElapsedTimer::onElapse()
-{
-    g_emulation->debugRequest(m_cpu);
-}
-
-
-void ExternalDebugger::dbgClearDataBreakpoints()
-{
-    for (auto* dbp : m_dataBpList)
-        delete dbp; // destructor calls removeDataBreakpoint on CPU
-    m_dataBpList.clear();
-}
-
-void ExternalDebugger::dbgSetExecSkipCount(uint16_t addr, int skipCount)
-{
-    for (auto& bp : m_bpList)
-        if (bp.addr == addr && bp.codeBp)
-            bp.codeBp->setSkipCount(skipCount);
-}
-
-void ExternalDebugger::dbgSetDataSkipCount(uint16_t addr, int skipCount)
-{
-    for (auto* dbp : m_dataBpList)
-        if (dbp->getAddr() == addr)
-            dbp->setSkipCount(skipCount);
-}
-
-void ExternalDebugger::dbgSetExecComment(uint16_t addr, const std::string& comment)
-{
-    for (auto& bp : m_bpList)
-        if (bp.addr == addr && bp.codeBp)
-            bp.codeBp->setComment(comment);
-}
-
-void ExternalDebugger::dbgSetDataComment(uint16_t addr, const std::string& comment)
-{
-    for (auto* dbp : m_dataBpList)
-        if (dbp->getAddr() == addr)
-            dbp->setComment(comment);
-}
-
-void ExternalDebugger::dbgSetPortBreakpoint(uint16_t addr, BreakpointType type)
-{
-    for (auto it = m_portBpList.begin(); it != m_portBpList.end(); ) {
-        if ((*it)->getAddr() == addr) {
-            delete *it;
-            it = m_portBpList.erase(it);
-        } else {
-            ++it;
-        }
-    }
-    DataBreakpoint* dbp = new DataBreakpoint(addr, type);
-    if (m_cpu) {
-        dbp->setCpu(dynamic_cast<Cpu*>(m_cpu));
-        m_cpu->addPortBreakpoint(dbp);
-    }
-    m_portBpList.push_back(dbp);
-}
-
-void ExternalDebugger::dbgDelPortBreakpoint(uint16_t addr, BreakpointType type)
-{
-    for (auto it = m_portBpList.begin(); it != m_portBpList.end(); ) {
-        if ((*it)->getAddr() == addr && (*it)->getType() == type) {
-            delete *it;
-            it = m_portBpList.erase(it);
-        } else {
-            ++it;
-        }
-    }
-}
-
-void ExternalDebugger::dbgClearPortBreakpoints()
-{
-    for (auto* dbp : m_portBpList)
-        delete dbp;
-    m_portBpList.clear();
-}
-
-void ExternalDebugger::dbgSetPortSkipCount(uint16_t addr, int skipCount)
-{
-    for (auto* dbp : m_portBpList)
-        if (dbp->getAddr() == addr)
-            dbp->setSkipCount(skipCount);
-}
-
-void ExternalDebugger::dbgSetPortComment(uint16_t addr, const std::string& comment)
-{
-    for (auto* dbp : m_portBpList)
-        if (dbp->getAddr() == addr)
-            dbp->setComment(comment);
-}
-
-#endif // WASM_DBG || MCP_SERVER

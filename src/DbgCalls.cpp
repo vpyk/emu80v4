@@ -19,7 +19,7 @@
 // Emulation core rouninues to be called from platform abstraction layer (PAL)
 
 
-#include "Debugger.h"
+#include "DebugWindow.h"
 #include "Platform.h"
 
 using namespace std;
@@ -44,15 +44,4 @@ IDebugger* emuGetDebugger(PalWindow* wnd)
     }
 
     return dbg;
-}
-
-
-void emuCreateDebugger(PalWindow* wnd)
-{
-    if (!wnd)
-        return;
-
-    Platform* platform = emuGetPlatform(wnd);
-    if (platform)
-        platform->createDebugger();
 }

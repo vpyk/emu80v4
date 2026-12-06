@@ -64,7 +64,10 @@ SOURCES += \
     Crt8275.cpp \
     Crt8275Renderer.cpp \
     CrtRenderer.cpp \
-    Debugger.cpp \
+    Breakpoints.cpp \
+    DebugSession.cpp \
+    DebugTarget.cpp \
+    DebugWindow.cpp \
     Dma8257.cpp \
     EmuCalls.cpp \
     EmuConfig.cpp \
@@ -163,6 +166,10 @@ HEADERS  += \
     Crt8275Renderer.h \
     CrtRenderer.h \
     DbgCalls.h \
+    Breakpoints.h \
+    DebugSession.h \
+    DebugTarget.h \
+    DebugWindow.h \
     Debugger.h \
     DiskImage.h \
     Dma8257.h \

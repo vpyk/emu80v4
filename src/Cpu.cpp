@@ -22,7 +22,7 @@
 #include "Globals.h"
 #include "Cpu.h"
 #include "CpuHook.h"
-#include "Debugger.h"
+#include "Breakpoints.h"
 #include "CpuWaits.h"
 #include "Emulation.h"
 #include "PlatformCore.h"
@@ -33,6 +33,7 @@ Cpu::Cpu()
 {
     m_addrSpace = nullptr;
     m_ioAddrSpace = nullptr;
+    memset(m_hookArray, 0, sizeof(m_hookArray));
 }
 
 
@@ -74,18 +75,14 @@ void Cpu::attachCore(PlatformCore* core)
 }
 
 
-void Cpu::addHook(CpuHook* hook)
+// Called after an instruction while a debug step is requested
+void Cpu::onDebugStep()
 {
-    m_hookVector.push_back(hook);
-    m_nHooks++;
-    hook->setCpu(this);
-}
-
-
-void Cpu::removeHook(CpuHook* hook)
-{
-    m_hookVector.erase(remove(m_hookVector.begin(), m_hookVector.end(), hook), m_hookVector.end());
-    m_nHooks--; // добавить проверку на существование!
+    if (m_stepFilter && !m_stepFilter->isStepDone())
+        return;
+    m_stepReq = false;
+    m_stepFilter = nullptr;
+    g_emulation->debugRequest(this);
 }
 
 
@@ -125,20 +122,13 @@ void Cpu::applyEndContention()
 
 void Cpu::addDataBreakpoint(DataBreakpoint* dbp)
 {
-    // One breakpoint per address — replace existing if any.
-    uint16_t addr = dbp->getAddr();
-    auto it = m_dataBpMap.find(addr);
-    if (it != m_dataBpMap.end())
-        delete it->second;
-    m_dataBpMap[addr] = dbp;
+    m_dataBpMap.insert(std::make_pair(dbp->getAddr(), dbp));
     m_hasDataBreakpoints = true;
 }
 
 void Cpu::removeDataBreakpoint(DataBreakpoint* dbp)
 {
-    auto it = m_dataBpMap.find(dbp->getAddr());
-    if (it != m_dataBpMap.end() && it->second == dbp)
-        m_dataBpMap.erase(it);
+    removeBreakpointFromMap(m_dataBpMap, dbp);
     m_hasDataBreakpoints = !m_dataBpMap.empty();
 }
 
@@ -147,30 +137,25 @@ bool Cpu::checkDataBreakpoint(uint16_t addr, bool isWrite)
     if (!m_hasDataBreakpoints)
         return false;
 
-    auto it = m_dataBpMap.find(addr);
-    if (it == m_dataBpMap.end())
+    auto range = m_dataBpMap.equal_range(addr);
+    if (range.first == range.second)
         return false;
 
-    it->second->check(isWrite);
+    for (auto it = range.first; it != range.second; ++it)
+        it->second->check(isWrite);
 
     return g_emulation->isDebuggerActive();
 }
 
 void Cpu::addPortBreakpoint(DataBreakpoint* dbp)
 {
-    uint16_t port = dbp->getAddr();
-    auto it = m_portBpMap.find(port);
-    if (it != m_portBpMap.end())
-        delete it->second;
-    m_portBpMap[port] = dbp;
+    m_portBpMap.insert(std::make_pair(dbp->getAddr(), dbp));
     m_hasPortBreakpoints = true;
 }
 
 void Cpu::removePortBreakpoint(DataBreakpoint* dbp)
 {
-    auto it = m_portBpMap.find(dbp->getAddr());
-    if (it != m_portBpMap.end() && it->second == dbp)
-        m_portBpMap.erase(it);
+    removeBreakpointFromMap(m_portBpMap, dbp);
     m_hasPortBreakpoints = !m_portBpMap.empty();
 }
 
@@ -179,13 +164,24 @@ bool Cpu::checkPortBreakpoint(uint16_t port, bool isWrite)
     if (!m_hasPortBreakpoints)
         return false;
 
-    auto it = m_portBpMap.find(port);
-    if (it == m_portBpMap.end())
+    auto range = m_portBpMap.equal_range(port);
+    if (range.first == range.second)
         return false;
 
-    it->second->check(isWrite);
+    for (auto it = range.first; it != range.second; ++it)
+        it->second->check(isWrite);
 
     return g_emulation->isDebuggerActive();
+}
+
+void Cpu::removeBreakpointFromMap(std::multimap<uint16_t, DataBreakpoint*>& bpMap, DataBreakpoint* dbp)
+{
+    auto range = bpMap.equal_range(dbp->getAddr());
+    for (auto it = range.first; it != range.second; ++it)
+        if (it->second == dbp) {
+            bpMap.erase(it);
+            break;
+        }
 }
 
 
@@ -259,25 +255,54 @@ std::string Cpu::getPropertyStringValue(const std::string& propertyName)
 }*/
 
 
-Cpu8080Compatible::Cpu8080Compatible()
+void Cpu::addHook(CpuHook* hook)
 {
-    memset(m_hookArray, 0, 65536 * sizeof(CpuHook*));
-}
+    m_hookVector.push_back(hook);
+    m_nHooks++;
+    hook->setCpu(this);
 
-
-void Cpu8080Compatible::addHook(CpuHook* hook)
-{
-    Cpu::addHook(hook);
     uint16_t addr = hook->getHookAddr();
     if (!m_hookArray[addr])
         m_hookArray[addr] = new list<CpuHook*>;
-    m_hookArray[addr]->push_back(hook);
+    // Debugger breakpoints go first, so that they fire before a hook
+    // (e.g. a tape hook) emulates the routine at this address.
+    if (hook->isBreakpoint())
+        m_hookArray[addr]->push_front(hook);
+    else
+        m_hookArray[addr]->push_back(hook);
 }
 
 
-void Cpu8080Compatible::removeHook(CpuHook* hook)
+// Calls hooks for the current PC, returns true if the instruction must not be executed.
+// All breakpoints are evaluated (to keep their counters right); the remaining hooks are
+// called only while none of the previous hooks has handled the instruction.
+bool Cpu::processHooks(list<CpuHook*>* hookList)
 {
-    Cpu::removeHook(hook);
+    // the skip applies to the first hooked instruction only
+    // (hook lists are never empty)
+    bool skipBps = m_bpSkipAddr >= 0 && hookList->front()->getHookAddr() == m_bpSkipAddr;
+    m_bpSkipAddr = -1;
+
+    bool retFlag = false;
+    for (auto it = hookList->begin(); it != hookList->end(); it++) {
+        if ((*it)->isBreakpoint()) {
+            if (!skipBps)
+                retFlag = (*it)->hookProc() || retFlag;
+        }
+        else if (!retFlag)
+            retFlag = (*it)->hookProc();
+        else
+            break;
+    }
+    return retFlag;
+}
+
+
+void Cpu::removeHook(CpuHook* hook)
+{
+    m_hookVector.erase(remove(m_hookVector.begin(), m_hookVector.end(), hook), m_hookVector.end());
+    m_nHooks--; // добавить проверку на существование!
+
     uint16_t addr = hook->getHookAddr();
     list<CpuHook*>* hookList = m_hookArray[addr];
     if (hookList) {
