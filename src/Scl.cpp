@@ -76,38 +76,26 @@ bool sclToTrd(const uint8_t* data, int len, vector<uint8_t>& trdImage)
 
     for (int i = 0; i < fileCount; i++) {
         const uint8_t* entry = data + SCL_HEADER_LEN + i * SCL_ENTRY_LEN;
-        int fileLen = entry[9] | (entry[10] << 8);
-
-        // Место, занимаемое файлом в образе SCL, может быть больше его длины
-        int entrySectors = entry[13];
-        if (entrySectors == 0)
-            entrySectors = (fileLen + TRD_SECTOR_SIZE - 1) / TRD_SECTOR_SIZE;
-        int blockLen = entrySectors * TRD_SECTOR_SIZE;
-        if (fileLen > blockLen)
-            fileLen = blockLen;
+        // Поля описателя совпадают с TRD, а данные хранятся полными секторами.
+        int sectors = entry[13];
+        int blockLen = sectors * TRD_SECTOR_SIZE;
 
         if (dataPos + blockLen > len) {
             trdImage.clear();
             return false;
         }
 
-        int sectors = (fileLen + TRD_SECTOR_SIZE - 1) / TRD_SECTOR_SIZE;
         if (curSector + sectors > TRD_SECTORS) {
             trdImage.clear();
             return false; // файлы не помещаются на диск
         }
 
         uint8_t* trdEntry = &trdImage[i * TRD_ENTRY_LEN];
-        memcpy(trdEntry, entry, 9); // имя и тип файла
-        trdEntry[9] = entry[11]; // адрес загрузки
-        trdEntry[10] = entry[12];
-        trdEntry[11] = uint8_t(fileLen); // длина файла
-        trdEntry[12] = uint8_t(fileLen >> 8);
-        trdEntry[13] = uint8_t(sectors); // размер файла в секторах
+        memcpy(trdEntry, entry, SCL_ENTRY_LEN);
         trdEntry[14] = uint8_t(curSector % TRD_SECTORS_PER_TRACK); // стартовый сектор
         trdEntry[15] = uint8_t(curSector / TRD_SECTORS_PER_TRACK); // стартовая дорожка
 
-        memcpy(&trdImage[curSector * TRD_SECTOR_SIZE], data + dataPos, fileLen);
+        memcpy(trdImage.data() + curSector * TRD_SECTOR_SIZE, data + dataPos, blockLen);
 
         dataPos += blockLen;
         curSector += sectors;
