@@ -29,6 +29,12 @@
 #include "qtDbgCompat.h"
 
 
+const int DbgFontOptions::c_minSize;
+const int DbgFontOptions::c_maxSize;
+const int DbgFontOptions::c_minLineSpacing;
+const int DbgFontOptions::c_maxLineSpacing;
+
+
 namespace {
 
 const char* c_familyKey = "debugger/fontFamily";
