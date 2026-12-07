@@ -539,6 +539,7 @@ void KorvetPpi8255Circuit2::setPortC(uint8_t value)
 {
     const int c_covoxValues[4] = {-7, 0, 0, 7};
     m_covox->setValue(c_covoxValues[value & 3]);
+    m_platform->getCore()->tapeOut((value & 3) == 3);
     m_pitSoundSource->setGate(value & 8);
 
     bool newStrobe = value & 0x20;
