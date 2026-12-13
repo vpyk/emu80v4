@@ -37,7 +37,7 @@ Qt 6 with MinGW (primary):
 Third-party headers vendored under `3rdparty/`:
 - `nlohmann/json` v3.11.3 (MIT)
 - `cpp-httplib` v0.18.3 (MIT)
-- `stb_image_write.h` v1.16 (public domain)
+- `stb_image_write.h` v1.19 (public domain)
 
 ## Tools (24 total)
 
@@ -144,4 +144,4 @@ serialize JSON-RPC response
       3rdparty/
         json.hpp           nlohmann/json v3.11.3
         httplib.h          cpp-httplib v0.18.3
-        stb_image_write.h  stb v1.16 (PNG encoder for screen tool)
+        stb_image_write.h  stb v1.19 (PNG encoder for screen tool)
