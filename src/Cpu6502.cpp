@@ -140,3 +140,9 @@ void Cpu6502::setPC(uint16_t value)
             M6502_SET_DATA(m_pins, m_addrSpace->readByte(value));
     }
 }
+
+
+void Cpu6502::hrq(int ticks)
+{
+    m_curClock += ticks;
+}

@@ -50,6 +50,8 @@ class Cpu6502 : public Cpu
         void setP(uint8_t value) {m6502_set_p(&m_cpu, value);}
         void setPC(uint16_t value);
 
+        void hrq(int ticks) override;
+
         static EmuObject* create(const EmuValuesList&) {return new Cpu6502();}
 
     private:
