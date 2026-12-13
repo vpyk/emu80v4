@@ -21,6 +21,8 @@
 #include "CpuZ80.h"
 #include "Cpu8080dasm.h"
 #include "CpuZ80dasm.h"
+#include "Cpu6502.h"
+#include "Cpu6502dasm.h"
 
 using namespace std;
 
@@ -32,6 +34,9 @@ CpuDebugTarget* CpuDebugTarget::create(Cpu* cpu, int id)
     Cpu8080Compatible* cpu8080 = dynamic_cast<Cpu8080Compatible*>(cpu);
     if (cpu8080)
         return new Cpu8080DebugTarget(cpu8080, id);
+    Cpu6502* cpu6502 = dynamic_cast<Cpu6502*>(cpu);
+    if (cpu6502)
+        return new Cpu6502DebugTarget(cpu6502, id);
     return nullptr;
 }
 
@@ -55,6 +60,12 @@ uint8_t CpuDebugTarget::readMem(uint16_t addr)
 void CpuDebugTarget::writeMem(uint16_t addr, uint8_t value)
 {
     m_cpu->getAddrSpace()->writeByte(addr, value);
+}
+
+
+uint16_t CpuDebugTarget::getReturnAddr(uint16_t stackAddr)
+{
+    return uint16_t(readMem(stackAddr) | (readMem(uint16_t(stackAddr + 1)) << 8));
 }
 
 
@@ -281,4 +292,131 @@ bool Cpu8080DebugTarget::isReturn(uint16_t addr)
     if (!m_z80)
         return op == 0xd9; // undocumented RET
     return op == 0xed && (readMem(uint16_t(addr + 1)) & 0xc7) == 0x45; // RETN/RETI
+}
+
+
+//##### Cpu6502DebugTarget ####
+
+namespace {
+
+enum Reg6502 {
+    R6_A, R6_X, R6_Y, R6_S, R6_P, R6_PC,
+    R6_FN, R6_FV, R6_FB, R6_FD, R6_FI, R6_FZ, R6_FC
+};
+
+struct RegDesc6502 {
+    DebugRegInfo info;
+    Reg6502 reg;
+    int bit; // flag bit in P
+};
+
+const RegDesc6502 c_regs6502[] = {
+    {{"a",  "A",   8, DRG_MAIN}, R6_A,  0},
+    {{"x",  "X",   8, DRG_MAIN}, R6_X,  0},
+    {{"y",  "Y",   8, DRG_MAIN}, R6_Y,  0},
+    {{"s",  "S",   8, DRG_MAIN}, R6_S,  0},
+    {{"p",  "P",   8, DRG_MAIN}, R6_P,  0},
+    {{"pc", "PC", 16, DRG_MAIN}, R6_PC, 0},
+    {{"n",  "N",   1, DRG_FLAG}, R6_FN, 7},
+    {{"v",  "V",   1, DRG_FLAG}, R6_FV, 6},
+    {{"b",  "B",   1, DRG_FLAG}, R6_FB, 4},
+    {{"d",  "D",   1, DRG_FLAG}, R6_FD, 3},
+    {{"i",  "I",   1, DRG_FLAG}, R6_FI, 2},
+    {{"z",  "Z",   1, DRG_FLAG}, R6_FZ, 1},
+    {{"c",  "C",   1, DRG_FLAG}, R6_FC, 0},
+};
+
+const int c_nRegs6502 = sizeof(c_regs6502) / sizeof(c_regs6502[0]);
+
+} // namespace
+
+
+Cpu6502DebugTarget::Cpu6502DebugTarget(Cpu6502* cpu, int id)
+    : CpuDebugTarget(cpu, id), m_cpu6502(cpu)
+{
+}
+
+
+int Cpu6502DebugTarget::getRegCount()
+{
+    return c_nRegs6502;
+}
+
+
+const DebugRegInfo& Cpu6502DebugTarget::getRegInfo(int index)
+{
+    return c_regs6502[index].info;
+}
+
+
+unsigned Cpu6502DebugTarget::getReg(int index)
+{
+    const RegDesc6502& desc = c_regs6502[index];
+    switch (desc.reg) {
+    case R6_A:  return m_cpu6502->getA();
+    case R6_X:  return m_cpu6502->getX();
+    case R6_Y:  return m_cpu6502->getY();
+    case R6_S:  return m_cpu6502->getS();
+    case R6_P:  return m_cpu6502->getP();
+    case R6_PC: return m_cpu6502->getPC();
+    default:    return (m_cpu6502->getP() >> desc.bit) & 1;
+    }
+}
+
+
+void Cpu6502DebugTarget::setReg(int index, unsigned value)
+{
+    const RegDesc6502& desc = c_regs6502[index];
+    switch (desc.reg) {
+    case R6_A:  m_cpu6502->setA(value); break;
+    case R6_X:  m_cpu6502->setX(value); break;
+    case R6_Y:  m_cpu6502->setY(value); break;
+    case R6_S:  m_cpu6502->setS(value); break;
+    case R6_P:  m_cpu6502->setP(value); break;
+    case R6_PC: m_cpu6502->setPC(value); break;
+    default: {
+        uint8_t mask = 1 << desc.bit;
+        uint8_t p = m_cpu6502->getP();
+        m_cpu6502->setP((value & 1) ? (p | mask) : (p & ~mask));
+        break;
+    }
+    }
+}
+
+
+uint16_t Cpu6502DebugTarget::getPC()
+{
+    return m_cpu6502->getPC();
+}
+
+
+void Cpu6502DebugTarget::setPC(uint16_t value)
+{
+    m_cpu6502->setPC(value);
+}
+
+
+uint16_t Cpu6502DebugTarget::getSP()
+{
+    return 0x100 | m_cpu6502->getS();
+}
+
+
+void Cpu6502DebugTarget::disassemble(uint16_t addr, DisasmInstr& instr, int)
+{
+    uint8_t buf[3];
+    for (int i = 0; i < 3; i++)
+        buf[i] = readMem(uint16_t(addr + i));
+
+    bool undocumented;
+    instr.text = m6502Disassemble(addr, buf, instr.length, undocumented);
+    // BRK is not call-like: the handler returns past its padding byte
+    instr.flow = buf[0] == 0x20 /* JSR */ ? IFL_CALL : isReturn(addr) ? IFL_RETURN : IFL_NORMAL;
+}
+
+
+bool Cpu6502DebugTarget::isReturn(uint16_t addr)
+{
+    uint8_t op = readMem(addr);
+    return op == 0x60 /* RTS */ || op == 0x40 /* RTI */;
 }

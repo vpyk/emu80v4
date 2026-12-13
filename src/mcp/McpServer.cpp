@@ -307,8 +307,18 @@ namespace
                 { "H", !!(f & 0x10) }, { "P", !!(f & 0x04) },
                 { "N", !!(f & 0x02) }, { "C", !!(f & 0x01) },
             };
+        } else {
+            // other CPUs: flags by their names
+            json flags = json::object();
+            for (int i = 0; i < cpu->getRegCount(); i++) {
+                const DebugRegInfo& info = cpu->getRegInfo(i);
+                if (info.group == DRG_FLAG)
+                    flags[info.name] = cpu->getReg(i) != 0;
+            }
+            state["flags"] = flags;
         }
-        state["iff"] = RegById(cpu, "iff") != 0;
+        if (cpu->findReg("iff") >= 0)
+            state["iff"] = RegById(cpu, "iff") != 0;
 
         if (cpuType == "z80") {
             json alt;
@@ -1980,7 +1990,8 @@ namespace
         tools.push_back({
             "cpu_state",
             "Read all CPU registers (AF, BC, DE, HL, SP, PC) with flags (S/Z/H/P/N/C), "
-            "run/break/pause state, and the instruction at PC. Supports 8080 and Z80; "
+            "run/break/pause state, and the instruction at PC. Supports 8080, Z80 and 6502 "
+            "(6502: registers a/x/y/s/p/pc and flags N/V/B/D/I/Z/C); "
             "Z80 alternate registers (AF2/BC2/DE2/HL2/IX/IY/IR/IM) are included when "
             "applicable. Hex values are the default format, with decimal equivalents "
             "provided for each register. When stopped, 'stop_reason' tells why "

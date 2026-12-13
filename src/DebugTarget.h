@@ -27,6 +27,7 @@
 class Cpu;
 class Cpu8080Compatible;
 class CpuZ80;
+class Cpu6502;
 
 
 // The only way debugger code reads memory and devices. It is meant to have no side
@@ -96,9 +97,13 @@ public:
     virtual uint16_t getSP() = 0;
 
     // Stack view: the address of the top stack item and the item size in bytes
-    // (a CPU with an empty descending stack, like 6502, has its top item above SP)
+    // (a CPU with an empty descending stack, like 6502, has its top item above SP),
+    // the address after the stack area (0x10000 - up to the end of the address space)
     virtual uint16_t getStackTop() {return getSP();}
     virtual int getStackItemSize() {return 2;}
+    virtual unsigned getStackEnd() {return 0x10000;}
+    // The return address stored at a stack address: the little-endian word by default
+    virtual uint16_t getReturnAddr(uint16_t stackAddr);
 
     // CPU address space
     uint8_t readMem(uint16_t addr);
@@ -146,6 +151,41 @@ public:
 private:
     Cpu8080Compatible* m_cpu8080;
     CpuZ80* m_z80;
+};
+
+
+// NMOS 6502
+class Cpu6502DebugTarget : public CpuDebugTarget
+{
+public:
+    Cpu6502DebugTarget(Cpu6502* cpu, int id);
+
+    const char* getCpuName() override {return "6502";}
+
+    int getRegCount() override;
+    const DebugRegInfo& getRegInfo(int index) override;
+    unsigned getReg(int index) override;
+    void setReg(int index, unsigned value) override;
+
+    uint16_t getPC() override;
+    void setPC(uint16_t value) override;
+    uint16_t getSP() override; // 0100h + S
+
+    // the stack is bytes in page 1, S points to a free byte; JSR pushes the return address - 1
+    uint16_t getStackTop() override {return uint16_t(getSP() + 1);}
+    int getStackItemSize() override {return 1;}
+    unsigned getStackEnd() override {return 0x200;}
+    uint16_t getReturnAddr(uint16_t stackAddr) override {return uint16_t(CpuDebugTarget::getReturnAddr(stackAddr) + 1);}
+
+    const char* getDisasmSyntaxName(int) override {return "6502";}
+    void disassemble(uint16_t addr, DisasmInstr& instr, int syntax = 0) override;
+    bool isReturn(uint16_t addr) override;
+
+    // no I/O space: port breakpoints are not supported
+    bool supportsBreakpoint(BreakpointType type) override {return getBreakpointClass(type) != BC_IO;}
+
+private:
+    Cpu6502* m_cpu6502;
 };
 
 

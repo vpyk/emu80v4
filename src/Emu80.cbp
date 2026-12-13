@@ -93,6 +93,7 @@
 			<Add directory="$(#sdl2.lib)" />
 			<Add directory="$(#wx)/lib" />
 		</Linker>
+		<Unit filename="3rdparty/chips/m6502.h" />
 		<Unit filename="3rdparty/z80/Z80.cpp" />
 		<Unit filename="3rdparty/z80/Z80.h" />
 		<Unit filename="3rdparty/z80/Z80InsnClock.cpp" />
@@ -120,6 +121,10 @@
 		<Unit filename="Cpu8080.h" />
 		<Unit filename="Cpu8080dasm.cpp" />
 		<Unit filename="Cpu8080dasm.h" />
+		<Unit filename="Cpu6502.cpp" />
+		<Unit filename="Cpu6502dasm.cpp" />
+		<Unit filename="Cpu6502.h" />
+		<Unit filename="Cpu6502dasm.h" />
 		<Unit filename="CpuHook.cpp" />
 		<Unit filename="CpuHook.h" />
 		<Unit filename="CpuWaits.h" />

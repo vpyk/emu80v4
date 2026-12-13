@@ -54,7 +54,7 @@ with "debug on illegal instruction").
 
 | Tool | Params | Description |
 |------|--------|-------------|
-| `cpu_state` | — | Registers (AF/BC/DE/HL/SP/PC), flags (S/Z/H/P/N/C), IFF, Z80 alt regs, instruction at PC, breaked/paused state, cpu_ticks since reset |
+| `cpu_state` | — | Registers (AF/BC/DE/HL/SP/PC), flags (S/Z/H/P/N/C), IFF, Z80 alt regs, instruction at PC, breaked/paused state, cpu_ticks since reset. 6502: registers a/x/y/s/p/pc, flags N/V/B/D/I/Z/C |
 | `regs_set` | `af`/`bc`/`de`/`hl`/`sp`/`pc`/`psw`/`iff` (+ Z80: `af2`/`bc2`/`de2`/`hl2`/`ix`/`iy`/`i`/`r`/`im`), single flags (8080: `s`/`z`/`ac`/`p`/`c`, Z80: `s`/`z`/`h`/`p`/`n`/`c`) | Set registers (requires breaked), returns all registers |
 | `sys_info` | — | Server info, platform name, CPU type/frequency_hz, breaked/paused state, speed factor, available platforms |
 
