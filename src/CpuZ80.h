@@ -57,6 +57,7 @@ class CpuZ80 : public Cpu8080Compatible
         void reset() override;
 
         void intRst(int vect) override;
+        void setIntLine(bool active, int vect);
         void intCall(uint16_t addr) override;
         void ret() override;
 
@@ -116,6 +117,7 @@ class CpuZ80 : public Cpu8080Compatible
         bool m_16bitPorts = false;
         bool m_stackOperation = false;
         int m_rstNum = 7;
+        bool m_intLevelDriven = false;
         bool m_inte = false;
         bool m_performRet = false;
 

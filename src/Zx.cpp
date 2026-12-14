@@ -47,18 +47,8 @@ void ZxCore::draw()
 
 void ZxCore::setInt(bool state)
 {
-    // todo: transfer to CPU implementation
-    m_intReq = state;
-
-    if (!state)
-        return;
-
     CpuZ80* cpu = static_cast<CpuZ80*>(m_platform->getCpu());
-
-    if (cpu->getInte()) {
-        m_intReq = false;
-        cpu->intRst(7);
-    }
+    cpu->setIntLine(state, 7);
 }
 
 

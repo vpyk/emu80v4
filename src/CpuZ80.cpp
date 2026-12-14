@@ -154,8 +154,17 @@ void CpuZ80::reset()
 
 void CpuZ80::intRst(int vect)
 {
+    m_intLevelDriven = false;
     m_rstNum = vect;
     z80_int(m_z80, true);
+}
+
+
+void CpuZ80::setIntLine(bool active, int vect)
+{
+    m_intLevelDriven = true;
+    m_rstNum = vect;
+    z80_int(m_z80, active);
 }
 
 
@@ -525,7 +534,8 @@ void CpuZ80::out(uint16_t address, uint8_t value)
 uint8_t CpuZ80::fetchIntOpcode(uint16_t /*address*/)
 {
     m_m1Status = true;
-    z80_int(m_z80, false); // !!! temporarily
+    if (!m_intLevelDriven)
+        z80_int(m_z80, false);
     uint8_t opcode = (m_rstNum << 3) | 0xe7;
     z80_insn_clock_extra_add_inta(m_insnClock, z80_insn_clock_extra_inta(m_insnClock, m_z80->im, opcode));
     return opcode;

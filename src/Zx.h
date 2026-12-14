@@ -169,7 +169,6 @@ class ZxCore : public PlatformCore
 
     private:
         CrtRenderer* m_crtRenderer = nullptr;
-        bool m_intReq = false;
         void setInt(bool state);
 
         void setZxModel(ZxModel model);
