@@ -22,11 +22,12 @@ The Z80InsnClock library is vendored here as well, see [below](#z80insnclock).
 
 - `sources/Z80.c` is renamed to `Z80.cpp` and compiled as C++ together with the
   rest of the emulator.
-- Three lines are prepended to `Z80.cpp`:
+- Four lines are prepended to `Z80.cpp`:
   ```c
   #define Z80_STATIC
   #define Z80_WITH_LOCAL_HEADER
   #define Z80_EXTERNAL_HEADER "zdefs.h"
+  #define Z80_WITH_Q
   ```
   They build the library statically and make it use `zdefs.h` instead of the
   Zeta library headers (`<Z/...>`), which upstream depends on.

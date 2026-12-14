@@ -68,7 +68,7 @@ CpuZ80::CpuZ80()
     m_z80->hook = nullptr;
     m_z80->illegal = nullptr;
 
-    m_z80->options = 0;
+    m_z80->options = Z80_MODEL_ZILOG_NMOS;
 
     z80_power(m_z80, true);
 

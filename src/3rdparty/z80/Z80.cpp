@@ -1,6 +1,7 @@
 #define Z80_STATIC
 #define Z80_WITH_LOCAL_HEADER
 #define Z80_EXTERNAL_HEADER "zdefs.h"
+#define Z80_WITH_Q
 
 /* Z80 v0.2
        ______  ______ ______
