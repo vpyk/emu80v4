@@ -347,7 +347,7 @@ void ZxKeyboard::resetKeys()
 }
 
 
-ZxRenderer::ZxRenderer()
+ZxRenderer::ZxRenderer() : m_curFrameClock(m_curClock)
 {
     const int pixelFreq = 7; // MHz
     const int maxBufSize = 365 * 288; // 365 = 704 / 13.5 * 7 (pixelFreq)
@@ -418,6 +418,8 @@ void ZxRenderer::operate()
     if (m_curScanLine == 0) {
         m_intActive = true;
         m_intOutput->setValue(true);
+        // Rebase the drawing cursor together with the frame clock.
+        m_curFrameTState -= (m_curClock - m_curFrameClock) / m_ticksPerTState;
         m_curFrameClock = m_curClock;
         m_curClock += m_ticksPerTState * 32;
         renderFrame();
@@ -433,25 +435,14 @@ void ZxRenderer::advanceTo(uint64_t clocks)
 {
     int toFrameTState = (int64_t(clocks) - int64_t(m_curFrameClock)) / m_ticksPerTState + m_bias;
 
-    if (toFrameTState <= m_curFrameTState)
-        return;
-
-    int fromScanLine = m_curFrameTState / m_lineTStates;
-    int toScanLine = toFrameTState / m_lineTStates;
-    int toTState = (toFrameTState + m_lineTStates - 1) % m_lineTStates;
-    int fromTState = m_curFrameTState % m_lineTStates;
-
-    if (fromScanLine == toScanLine)
-        drawLine(fromScanLine, fromTState, toTState);
-    else {
-        drawLine(fromScanLine++, fromTState, m_lineTStates - 1);
-        while (fromScanLine < m_scanLines && fromScanLine < toScanLine)
-            drawLine(fromScanLine++, 0, m_lineTStates - 1);
-        if (fromScanLine < m_scanLines)
-            drawLine(fromScanLine, 0, toTState);
+    // A CPU bus access can reach the next frame before operate() does.
+    while (m_curFrameTState < toFrameTState) {
+        int line = m_curFrameTState / m_lineTStates;
+        int fromTState = m_curFrameTState % m_lineTStates;
+        int count = min(toFrameTState - m_curFrameTState, m_lineTStates - fromTState);
+        drawLine(line % m_scanLines, fromTState, fromTState + count - 1);
+        m_curFrameTState += count;
     }
-
-    m_curFrameTState = toFrameTState % (m_lineTStates * m_scanLines);
 }
 
 void ZxRenderer::drawLine(int scanLine, int fromTState, int toTState)
