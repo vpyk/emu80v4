@@ -447,60 +447,64 @@ void ZxRenderer::advanceTo(uint64_t clocks)
 
 void ZxRenderer::drawLine(int scanLine, int fromTState, int toTState)
 {
-    int fromByte = fromTState / 4;
-    int toByte = toTState / 4;
+    int row = scanLine - m_visibleScanLine;
+    bool screenLine = row >= 0 && row < 192;
+    uint32_t* pixels = m_fullFrame + scanLine * m_linePixels;
 
-    uint8_t bt = m_savedBt;
-    uint8_t attr = m_savedAttr;
-
-    uint32_t fgColor = 0;
-    uint32_t bgColor = 0;
-
-    bool firstPixel = fromTState % 4 == 0;
-
-    for (int col = fromByte; col <= toByte; col++) {
-        if (scanLine < m_visibleScanLine || scanLine >= m_visibleScanLine + 192 || col >= 32) {
-            // border
-            bt = 0;
-            bgColor = zxPalette[m_borderColor];
-        } else {
-            if (col != fromByte || firstPixel) {
-                int row = scanLine - m_visibleScanLine;
-                int addr = (((row & 0xC0) << 5) | ((row & 0x07) << 8) | ((row & 0x38) << 2)) + col;
-                bt = m_screenMemory[m_screenPage][addr];
-                attr = m_screenMemory[m_screenPage][0x1800 + (row / 8 * 32) + col];
-                m_savedBt = bt;
-                m_savedAttr = attr;
-            }
-
-            bool inv = (attr & 0x80) && (m_flashCnt & 0x10);
-            if (!inv) {
-                fgColor = zxPalette[(attr & 7) + ((attr & 0x40) >> 3)];
-                bgColor = zxPalette[((attr & 0x38) >> 3) + ((attr & 0x40) >> 3)];
-            } else {
-                bgColor = zxPalette[(attr & 7) + ((attr & 0x40) >> 3)];
-                fgColor = zxPalette[((attr & 0x38) >> 3) + ((attr & 0x40) >> 3)];
-            }
-        }
-
-        int p1 = 0;
-        int p2 = 7;
-
+    if (screenLine && fromTState < 128) {
+        int bitmapAddr = ((row & 0xC0) << 5) | ((row & 7) << 8) | ((row & 0x38) << 2);
+        int attrAddr = 0x1800 + (row / 8) * 32;
         if (m_model == ZM_PENTAGON) {
-            if (col == fromByte)
-                p1 = fromTState % 4 * 2;
-            if (col == toByte)
-                p2 = toTState % 4 * 2 + 1;
-        }
+            for (int col = fromTState / 4; col <= min(toTState / 4, 31); ++col) {
+                int first = max(0, fromTState - col * 4) * 2;
+                int last = min(3, toTState - col * 4) * 2 + 1;
+                if (first == 0) {
+                    const uint8_t* screen = m_screenMemory[m_screenPage];
+                    m_savedBt = screen[bitmapAddr + col];
+                    m_savedAttr = screen[attrAddr + col];
+                }
+                drawScreenByte(pixels + col * 8, m_savedBt, m_savedAttr, first, last);
+            }
+        } else {
+            int fetchOffset = getUlaFetchStart() - m_visibleScanLine * m_lineTStates;
+            for (int t = max(0, fromTState - fetchOffset); t <= min(123, toTState - fetchOffset); ++t) {
+                int phase = t % 8;
+                if (phase >= 4)
+                    continue;
 
-        bt <<= p1;
-
-        for (int p = p1; p <= p2; p++) {
-            uint32_t color = (bt & 0x80) ? fgColor : bgColor;
-            m_fullFrame[scanLine * m_linePixels + col * 8 + p] = color;
-            bt <<= 1;
+                int index = (t / 8) * 4 + phase;
+                int col = index / 2;
+                const uint8_t* screen = m_screenMemory[m_screenPage];
+                if (phase & 1) {
+                    uint8_t attr = screen[attrAddr + col];
+                    m_ulaBytes[row][index] = attr;
+                    drawScreenByte(pixels + col * 8, m_ulaBytes[row][index - 1], attr, 0, 7);
+                } else {
+                    m_ulaBytes[row][index] = screen[bitmapAddr + col];
+                }
+            }
         }
     }
+
+    int borderStart = max(fromTState, screenLine ? 128 : 0);
+    if (borderStart <= toTState) {
+        int first = m_model == ZM_PENTAGON ? borderStart * 2 : (borderStart / 4) * 8;
+        int end = m_model == ZM_PENTAGON ? (toTState + 1) * 2 : (toTState / 4 + 1) * 8;
+        fill(pixels + first, pixels + end, zxPalette[m_borderColor]);
+    }
+}
+
+
+void ZxRenderer::drawScreenByte(uint32_t* pixels, uint8_t bitmap, uint8_t attr, int first, int last)
+{
+    int bright = (attr & 0x40) >> 3;
+    uint32_t ink = zxPalette[(attr & 7) + bright];
+    uint32_t paper = zxPalette[((attr >> 3) & 7) + bright];
+    if ((attr & 0x80) && (m_flashCnt & 0x10))
+        swap(ink, paper);
+
+    for (int p = first; p <= last; ++p)
+        pixels[p] = (bitmap & (0x80 >> p)) ? ink : paper;
 }
 
 
@@ -562,31 +566,31 @@ int ZxRenderer::getContentionDelay(uint64_t clock)
 }
 
 
+int ZxRenderer::getUlaFetchStart()
+{
+    return getUlaStart() + 3;
+}
+
+
 uint8_t ZxRenderer::getFloatingBusValue()
 {
-    int ulaStart = getUlaStart();
-    if (ulaStart < 0)
+    if (m_model == ZM_PENTAGON)
         return 0xFF;
 
-    // The CPU reads the data 3 T-states after the I/O cycle begins; the first screen
-    // byte is fetched 3 T-states after the contention begins
-    int t = getFrameTState(m_cpu->getCurMCycleClock() + 3 * m_ticksPerTState) - (ulaStart + 3);
+    // Sample on the last T-state of the I/O cycle, after contention.
+    uint64_t sampleClock = m_cpu->getCurMCycleClock() + 3 * m_ticksPerTState;
+    int t = getFrameTState(sampleClock) - getUlaFetchStart();
     if (t < 0 || t >= 192 * m_lineTStates)
         return 0xFF;
 
-    // Each 8 T-states: bitmap, attribute, bitmap, attribute, then 4 idle T-states
     int linePos = t % m_lineTStates;
-    if (linePos >= 128 || (linePos & 7) >= 4)
+    int phase = linePos % 8;
+    if (linePos >= 128 || phase >= 4)
         return 0xFF;
 
-    int row = t / m_lineTStates;
-    int col = (linePos >> 3) * 2 + ((linePos >> 1) & 1);
-    const uint8_t* screen = m_screenMemory[m_screenPage];
-
-    if (linePos & 1)
-        return screen[0x1800 + (row / 8 * 32) + col];
-    else
-        return screen[(((row & 0xC0) << 5) | ((row & 0x07) << 8) | ((row & 0x38) << 2)) + col];
+    // advanceTo() excludes its end point. Include the ULA fetch on the sample tick.
+    advanceTo(sampleClock + m_ticksPerTState);
+    return m_ulaBytes[t / m_lineTStates][(linePos / 8) * 4 + phase];
 }
 
 
@@ -743,8 +747,6 @@ string ZxRenderer::getPropertyStringValue(const string& propertyName)
 string ZxRenderer::getDebugInfo()
 {
     uint64_t clocks = m_cpu->getClock();
-    //uint64_t clocks = m_platform->getCpu()->getClock();
-    advanceTo(clocks  + 8 * m_ticksPerTState);
 
     int ticksPerTState = g_emulation->getFrequency() / 3500000;
 

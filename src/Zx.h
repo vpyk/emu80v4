@@ -108,13 +108,16 @@ public:
 
         uint8_t m_savedBt = 0;
         uint8_t m_savedAttr = 0;
+        uint8_t m_ulaBytes[192][64] = {};
 
         void advanceTo(uint64_t clocks);
         void advanceToBusAccess();
 
         int getUlaStart();
+        int getUlaFetchStart();
         int getFrameTState(uint64_t clock);
         void drawLine(int line, int fromTState, int toTState);
+        void drawScreenByte(uint32_t* pixels, uint8_t bitmap, uint8_t attr, int first, int last);
 
         void setModel(ZxModel model);
 };
