@@ -36,6 +36,7 @@
 #include "Pit8253Sound.h"
 #include "Orion.h"
 #include "Specialist.h"
+#include "SpecialistSystemFlash.h"
 #include "Krokha.h"
 #include "Eureka.h"
 #include "Mikro80.h"
@@ -130,6 +131,7 @@ ObjectFactory::ObjectFactory()
     REG_EMU_CLASS(OrionCore);
     REG_EMU_CLASS(OrionFileLoader);
     REG_EMU_CLASS(SpecVideoRam);
+    REG_EMU_CLASS(SpecialistSystemFlash);
     REG_EMU_CLASS(SpecMxColorRegister);
     REG_EMU_CLASS(SpecRenderer);
     REG_EMU_CLASS(SpecCore);

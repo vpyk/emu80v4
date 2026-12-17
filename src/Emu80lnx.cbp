@@ -254,8 +254,12 @@
         <Unit filename="Shortcuts.h" />
         <Unit filename="SoundMixer.cpp" />
         <Unit filename="SoundMixer.h" />
+        <Unit filename="At29Flash.cpp" />
         <Unit filename="Specialist.cpp" />
+        <Unit filename="SpecialistSystemFlash.cpp" />
+        <Unit filename="At29Flash.h" />
         <Unit filename="Specialist.h" />
+        <Unit filename="SpecialistSystemFlash.h" />
         <Unit filename="TapePlayer.cpp" />
         <Unit filename="TapePlayer.h" />
         <Unit filename="TapeRedirector.cpp" />

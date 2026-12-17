@@ -121,7 +121,9 @@ SOURCES += \
     SdCard.cpp \
     Shortcuts.cpp \
     SoundMixer.cpp \
+    At29Flash.cpp \
     Specialist.cpp \
+    SpecialistSystemFlash.cpp \
     TapePlayer.cpp \
     TapeRedirector.cpp \
     Ut88.cpp \
@@ -240,7 +242,9 @@ HEADERS  += \
     SdCard.h \
     Shortcuts.h \
     SoundMixer.h \
+    At29Flash.h \
     Specialist.h \
+    SpecialistSystemFlash.h \
     TapePlayer.h \
     TapeRedirector.h \
     Ut88.h \
