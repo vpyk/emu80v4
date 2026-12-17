@@ -294,7 +294,14 @@ void palStart()
     audio = new QAudioOutput(format);
 #endif
 
+#if defined(Q_OS_WIN) && QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+    // WinMM в Qt 5 делит буфер на пять периодов. При запасе 50 мс
+    // следующий запрос может прийти лишь через 60 мс. Выравниваем
+    // каждый период по целому числу стереокадров.
+    audio->setBufferSize(5 * format.bytesForDuration(16000));
+#else
     audio->setBufferSize(sampleRate / 5);
+#endif
     audioDevice = new EmuAudioIoDevice();
     audioDevice->start();
     audio->start(audioDevice);

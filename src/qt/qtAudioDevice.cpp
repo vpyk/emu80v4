@@ -19,56 +19,47 @@
 #include "qtAudioDevice.h"
 
 
-EmuAudioIoDevice::EmuAudioIoDevice() : QIODevice(nullptr)
-{
-    m_buffer = new QByteArray();
-    m_pos = 0;
-
-    m_minSamples = 1024;
-    m_maxSamples = 4096;
-
-    memset(m_buf, 0, sizeof(m_buf));
-}
-
-
 void EmuAudioIoDevice::start()
 {
-    open(QIODevice::ReadOnly);
+    open(QIODevice::ReadOnly | QIODevice::Unbuffered);
 }
 
 
 void EmuAudioIoDevice::stop()
 {
-    m_pos = 0;
+    m_first = m_count = m_offset = 0;
+    m_lastSample = 0;
     close();
 }
 
 
 qint64 EmuAudioIoDevice::readData(char *data, qint64 maxSize)
 {
-    if (m_pos < m_minSamples) {
-        for (;m_pos < m_minSamples; m_pos++)
-            m_buf[m_pos] = m_lastSample;
-    } else if (m_pos > m_maxSamples)
-        m_pos = m_minSamples * 4;
-
-    if (maxSize >= m_pos * 4) {
-        memcpy(data, m_buf, m_pos * 4);
-        int read = m_pos * 4;
-        m_pos = 0;
-        return read;
-    } else {
-        memcpy(data, m_buf, maxSize);
-        memmove(m_buf, m_buf + maxSize / 4, m_pos * 4 - maxSize);
-        m_pos = m_pos - maxSize / 4;
-        return maxSize;
+    // Qt может запросить сразу несколько периодов. Короткое чтение
+    // оставляет часть выходного буфера пустой до следующего вызова.
+    for (qint64 written = 0; written < maxSize;) {
+        if (!m_count) {
+            m_buf[m_first] = m_lastSample;
+            m_count = 1;
+        }
+        const int n = int(qMin<qint64>(sizeof(uint32_t) - m_offset, maxSize - written));
+        memcpy(data + written, reinterpret_cast<const char*>(&m_buf[m_first]) + m_offset, n);
+        written += n;
+        m_offset += n;
+        if (m_offset == sizeof(uint32_t)) {
+            m_offset = 0;
+            m_first = (m_first + 1) % capacity;
+            --m_count;
+        }
     }
+    return maxSize;
 }
 
 
 qint64 EmuAudioIoDevice::bytesAvailable() const
 {
-    return 16384 * 4;
+    // При нехватке данных удерживаем последний уровень.
+    return sizeof(m_buf) + QIODevice::bytesAvailable();
 }
 
 
@@ -80,9 +71,9 @@ void EmuAudioIoDevice::addSample(int16_t sample)
 
 void EmuAudioIoDevice::addSample(int16_t leftSample, int16_t rightSample)
 {
-    uint32_t stereoSample = ((rightSample << 16) & 0xFFFF0000) | (leftSample & 0xFFFF);
-    m_lastSample = stereoSample;
-    if (m_pos < 16384) {
-        m_buf[m_pos++] = stereoSample;
+    m_lastSample = (uint32_t(uint16_t(rightSample)) << 16) | uint16_t(leftSample);
+    if (m_count < capacity) {
+        m_buf[(m_first + m_count) % capacity] = m_lastSample;
+        ++m_count;
     }
 }
