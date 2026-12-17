@@ -108,6 +108,9 @@ void Fdc1793::writeByte(int addr, uint8_t value)
     switch(addr) {
         case 0:
             // command register
+            finishReadSearch();
+            if (m_accessMode == FAM_SECTOR_SEARCH && (value & 0xF0) != 0xD0)
+                return;
             m_irq = false;
             m_lastCommand = (value & 0xF0) >> 4;
             switch (m_lastCommand) {
@@ -171,6 +174,8 @@ void Fdc1793::writeByte(int addr, uint8_t value)
                         m_images[m_disk]->startSectorAccess(m_sector - 1);
                         m_accessMode = FAM_READING;
                         m_status = 0x03;
+                    } else if (m_lastCommand == 9 && m_multiReadSectorSearch && m_images[m_disk]->getImagePresent()) {
+                        startReadSearch();
                     } else {
                         m_accessMode = FAM_WAITING;
                         m_status = 0x10;
@@ -215,9 +220,9 @@ void Fdc1793::writeByte(int addr, uint8_t value)
                 break;
                 case 0xD:
                     // force interrupt
+                    m_status = m_accessMode == FAM_SECTOR_SEARCH && value == 0xD0 ? 0x00 : 0x01;
                     m_accessMode = FAM_WAITING;
                     m_addressIdCnt = 0;
-                    m_status = 0x01;
                     break;
                 case 0xF:
                     // write track
@@ -343,6 +348,7 @@ uint8_t Fdc1793::readByte(int addr)
     switch(addr) {
         case 0: {
             // status register
+            finishReadSearch();
             m_irq = false;
 
             if (!(m_images[m_disk]) || !m_images[m_disk]->getImagePresent())
@@ -382,7 +388,7 @@ uint8_t Fdc1793::readByte(int addr)
                     break;
                 case 8:
                 case 9:
-                    if (m_lastCommand == 9 && (g_emulation->getCurClock() - m_cmdTime)  * 1000000 / g_emulation->getFrequency() > 300000) {
+                    if (m_lastCommand == 9 && !m_multiReadSectorSearch && (g_emulation->getCurClock() - m_cmdTime)  * 1000000 / g_emulation->getFrequency() > 300000) {
                         m_accessMode = FAM_READING;
                         generateInt();
                         break;
@@ -473,8 +479,10 @@ uint8_t Fdc1793::readByte(int addr)
                         if (m_lastCommand == 9 && (m_sector != m_images[m_disk]->getSectors())) {
                             m_images[m_disk]->startSectorAccess(m_sector++);
                             m_status = 0x01;
-                        }
-                        else {
+                        } else if (m_lastCommand == 9 && m_multiReadSectorSearch) {
+                            ++m_sector;
+                            startReadSearch();
+                        } else {
                             m_accessMode = FAM_WAITING;
                             m_status = 0x00;
                             generateInt();
@@ -509,7 +517,7 @@ void Fdc1793::setReset(bool rst)
 void Fdc1793::updateOutputs()
 {
     m_intOutput->setValue(m_irq);
-    m_drqOutput->setValue(m_accessMode != FAM_WAITING);
+    m_drqOutput->setValue(getDrq());
 }
 
 
@@ -527,18 +535,44 @@ void Fdc1793::updateState(int)
 
 bool Fdc1793::getDrq()
 {
-    return m_accessMode != FAM_WAITING;
+    return m_accessMode == FAM_READING || m_accessMode == FAM_WRITING;
 }
 
 
 bool Fdc1793::getIrq()
 {
-    if ((m_lastCommand == 0x9 || m_lastCommand == 0xB) && m_accessMode == FAM_READING && (g_emulation->getCurClock() - m_cmdTime)  * 1000000 / g_emulation->getFrequency() > 300000) {
+    finishReadSearch();
+    if (((m_lastCommand == 0x9 && !m_multiReadSectorSearch) || m_lastCommand == 0xB) && m_accessMode == FAM_READING && (g_emulation->getCurClock() - m_cmdTime)  * 1000000 / g_emulation->getFrequency() > 300000) {
         m_accessMode = FAM_READING;
         generateInt();
     }
 
     return m_irq;
+}
+
+
+uint64_t Fdc1793::diskIndex() const
+{
+    // Период индексного импульса в существующей модели — 200 мс.
+    return g_emulation->getCurClock() * 5 / g_emulation->getFrequency();
+}
+
+
+void Fdc1793::startReadSearch()
+{
+    m_accessMode = FAM_SECTOR_SEARCH;
+    m_searchIndex = diskIndex();
+    m_status = 0x01; // Поиск следующего ID поля: BUSY без запроса данных.
+}
+
+
+void Fdc1793::finishReadSearch()
+{
+    if (m_accessMode != FAM_SECTOR_SEARCH || diskIndex() - m_searchIndex < 5)
+        return;
+    m_accessMode = FAM_WAITING;
+    m_status = 0x10; // Не найдено за пять индексных импульсов.
+    generateInt();
 }
 
 
@@ -549,6 +583,11 @@ bool Fdc1793::setProperty(const string& propertyName, const EmuValuesList& value
 
     if (propertyName == "fdImage" && values[0].isInt()) {
         attachFdImage(values[0].asInt(), static_cast<FdImage*>(g_emulation->findObject(values[1].asString())));
+        return true;
+    } else if (propertyName == "multiReadSectorSearch") {
+        if (values[0].asString() != "yes" && values[0].asString() != "no")
+            return false;
+        m_multiReadSectorSearch = values[0].asString() == "yes";
         return true;
     } else if (propertyName == "dma") {
         if (values[1].isInt()) {
