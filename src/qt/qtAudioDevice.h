@@ -20,19 +20,19 @@
 #define QTAUDIODEVICE_H
 
 #include <QIODevice>
+#include <QMutex>
 
 class EmuAudioIoDevice : public QIODevice
 {
     Q_OBJECT
 
     public:
-        EmuAudioIoDevice();
-        //~EmuAudioIoDevice();
+        bool isSequential() const override {return true;}
 
         void addSample(int16_t sample); // mono
         void addSample(int16_t leftSample, int16_t rightSample); //stereo
 
-        void start();
+        void start(int sampleRate = 0);
         void stop();
 
     protected:
@@ -41,14 +41,15 @@ class EmuAudioIoDevice : public QIODevice
         qint64 bytesAvailable() const override;
 
     private:
-        qint64 m_pos;
-        QByteArray* m_buffer;
+        static constexpr int capacity = 4096;
+        QMutex m_mutex;
+        uint32_t m_buf[capacity];
+        int m_first = 0;
+        int m_count = 0;
+        int m_offset = 0;
         uint32_t m_lastSample = 0;
-
-        int m_minSamples;
-        int m_maxSamples;
-
-        uint32_t m_buf[16384];
+        double m_dc[2] = {};
+        double m_dcFactor = 0;
 };
 
 
