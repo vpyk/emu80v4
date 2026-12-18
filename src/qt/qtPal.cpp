@@ -240,18 +240,39 @@ static AUDIO_SINK_TYPE* audio = nullptr;
 
 static EmuAudioIoDevice* audioDevice = nullptr;
 
+#if defined(Q_OS_WIN) && QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+static QThread* audioThread = nullptr;
+#endif
+
+
+static void onAudioThread(void (*fn)())
+{
+#if defined(Q_OS_WIN) && QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+    if (audioThread && QThread::currentThread() != audioThread) {
+        QMetaObject::invokeMethod(audioDevice, fn, Qt::BlockingQueuedConnection);
+        return;
+    }
+#endif
+    fn();
+}
+
 
 void palQtQuit()
 {
-    if (audio)
-    {
-        audio->stop();
-        delete audio;
-        audio = nullptr;
-    }
-    if (audioDevice)
-    {
+    if (audioDevice) {
+        onAudioThread([] {
+            audio->stop();
+            delete audio;
+            audio = nullptr;
+        });
+#if defined(Q_OS_WIN) && QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+        audioThread->quit();
+        audioThread->wait();
+        delete audioThread;
+        audioThread = nullptr;
+#else
         delete audioDevice;
+#endif
         audioDevice = nullptr;
     }
 
@@ -267,12 +288,8 @@ void palQtQuit()
 }
 
 
-void palStart()
+static void startAudio()
 {
-    //emuSetPropertyValue("emulation", "maxFps", QString::number(frameRate).toStdString());      // !!!
-    emuSetPropertyValue("emulation", "vsync", vsync ? "yes" : "no");                           // !!!
-    emuSetPropertyValue("emulation", "sampleRate", QString::number(sampleRate).toStdString()); // !!!
-
     QAudioFormat format;
     format.setSampleRate(sampleRate);
     format.setChannelCount(2);
@@ -302,9 +319,27 @@ void palStart()
 #else
     audio->setBufferSize(sampleRate / 5);
 #endif
-    audioDevice = new EmuAudioIoDevice();
-    audioDevice->start();
+    audioDevice->start(sampleRate);
     audio->start(audioDevice);
+}
+
+
+void palStart()
+{
+    //emuSetPropertyValue("emulation", "maxFps", QString::number(frameRate).toStdString());      // !!!
+    emuSetPropertyValue("emulation", "vsync", vsync ? "yes" : "no");                           // !!!
+    emuSetPropertyValue("emulation", "sampleRate", QString::number(sampleRate).toStdString()); // !!!
+
+    audioDevice = new EmuAudioIoDevice();
+#if defined(Q_OS_WIN) && QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+    // WinMM пополняет очередь через события Qt. Во время перетаскивания
+    // окна Windows может надолго задержать обработку событий интерфейса.
+    audioThread = new QThread();
+    audioDevice->moveToThread(audioThread);
+    QObject::connect(audioThread, &QThread::finished, audioDevice, &QObject::deleteLater);
+    audioThread->start();
+#endif
+    onAudioThread(startAudio);
 
     isRunning = true;
 
@@ -314,13 +349,13 @@ void palStart()
 
 void palPause()
 {
-    audio->suspend();
+    onAudioThread([] { audio->suspend(); });
 }
 
 
 void palResume()
 {
-    audio->resume();
+    onAudioThread([] { audio->resume(); });
 }
 
 

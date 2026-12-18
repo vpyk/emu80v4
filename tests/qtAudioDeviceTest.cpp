@@ -2,6 +2,7 @@
 #include "qtAudioDevice.h"
 #include <cassert>
 #include <cstdio>
+#include <cmath>
 #include <cstring>
 
 int main()
@@ -46,4 +47,35 @@ int main()
     dev.start();
     assert(dev.read(block, 4) == 4);
     for (int i = 0; i < 4; ++i) assert(!block[i]);
+
+    for (int rate : {44100, 48000, 96000}) {
+        dev.stop();
+        dev.start(rate);
+        dev.addSample(8191, -16384);
+        int16_t pcm[960];
+        for (int i = 0; i < rate/960; ++i) {
+            assert(dev.read(reinterpret_cast<char*>(pcm), 3) == 3);
+            assert(dev.read(reinterpret_cast<char*>(pcm)+3, sizeof(pcm)-3) == sizeof(pcm)-3);
+        }
+        for (auto v : pcm) assert(v == 0);
+
+        for (int hz : {50, 440, 1000}) {
+            double input = 0, output = 0;
+            for (int j = 0; j < 100; ++j) {
+                for (int k = 0; k < 480; ++k) {
+                    const int tone = qRound(6000 * std::sin(6.283185307179586 * hz * (480*j+k) / rate));
+                    dev.addSample(8191 + tone, -16384);
+                    input += double(tone) * tone;
+                }
+                assert(dev.read(reinterpret_cast<char*>(pcm), sizeof(pcm)) == sizeof(pcm));
+                for (int k = 0; k < 960; k += 2) {
+                    assert(pcm[k+1] == 0);
+                    output += double(pcm[k]) * pcm[k];
+                }
+            }
+            const double gain = std::sqrt(output/input);
+            std::printf("%d Hz, tone %d Hz, gain %.5f\n", rate, hz, gain);
+            assert(gain > (hz == 50 ? 0.97 : 0.995) && gain < 1.005);
+        }
+    }
 }
