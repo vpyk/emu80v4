@@ -332,11 +332,10 @@ isEmpty(NO_QT_DEBUGGER) {
     RESOURCES += qt/dbgfont.qrc
 }
 
-# MCP Server support — enable with: qmake MCP_SERVER=1 src/Emu80qt.pro
-# or set environment variable: MCP_SERVER=1 qmake src/Emu80qt.pro
+# MCP support is built in by default. Disable with qmake MCP_SERVER=0.
 isEmpty(MCP_SERVER):MCP_SERVER = $$(MCP_SERVER)
-!isEmpty(MCP_SERVER):equals(MCP_SERVER, 1) {
-    TARGET = Emu80qt-mcp
+isEmpty(MCP_SERVER):MCP_SERVER = 1
+equals(MCP_SERVER, 1) {
     DEFINES += MCP_SERVER
     SOURCES += \
         mcp/McpMarshal.cpp \

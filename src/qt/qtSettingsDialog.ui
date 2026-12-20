@@ -98,6 +98,20 @@
             </property>
            </widget>
           </item>
+          <item>
+           <widget class="QCheckBox" name="selectedPlatformsCheckBox">
+            <property name="text">
+             <string>Show selected platforms only*</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QListWidget" name="platformsListWidget">
+            <property name="enabled">
+             <bool>false</bool>
+            </property>
+           </widget>
+          </item>
          </layout>
         </widget>
        </item>
@@ -402,22 +416,35 @@
         </widget>
        </item>
        <item>
-        <widget class="QGroupBox" name="uiGroupBox">
+        <widget class="QGroupBox" name="mcpGroupBox">
          <property name="title">
-          <string>User interface</string>
+          <string>MCP server</string>
          </property>
-         <layout class="QVBoxLayout" name="verticalLayout_10">
+         <layout class="QHBoxLayout" name="mcpLayout">
           <item>
-           <widget class="QCheckBox" name="selectedPlatformsCheckBox">
+           <widget class="QCheckBox" name="mcpCheckBox">
             <property name="text">
-             <string>Show selected platforms only*</string>
+             <string>Enable MCP server*</string>
             </property>
            </widget>
           </item>
           <item>
-           <widget class="QListWidget" name="platformsListWidget">
-            <property name="enabled">
-             <bool>false</bool>
+           <widget class="QLabel" name="mcpPortLabel">
+            <property name="text">
+             <string>Port* :</string>
+            </property>
+            <property name="buddy">
+             <cstring>mcpPortSpinBox</cstring>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QSpinBox" name="mcpPortSpinBox">
+            <property name="minimum">
+             <number>1</number>
+            </property>
+            <property name="maximum">
+             <number>65535</number>
             </property>
            </widget>
           </item>
@@ -1745,6 +1772,8 @@
   <tabstop>langComboBox</tabstop>
   <tabstop>showHelpCheckBox</tabstop>
   <tabstop>fusionCheckBox</tabstop>
+  <tabstop>selectedPlatformsCheckBox</tabstop>
+  <tabstop>platformsListWidget</tabstop>
   <tabstop>limitFpsCheckBox</tabstop>
   <tabstop>fpsSpinBox</tabstop>
   <tabstop>vsyncCheckBox</tabstop>
@@ -1752,8 +1781,8 @@
   <tabstop>muteCheckBox</tabstop>
   <tabstop>volumeSpinBox</tabstop>
   <tabstop>volumeSlider</tabstop>
-  <tabstop>selectedPlatformsCheckBox</tabstop>
-  <tabstop>platformsListWidget</tabstop>
+  <tabstop>mcpCheckBox</tabstop>
+  <tabstop>mcpPortSpinBox</tabstop>
   <tabstop>autoSaveCheckBox</tabstop>
   <tabstop>okPushButton</tabstop>
   <tabstop>cancelPushButton</tabstop>

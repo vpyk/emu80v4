@@ -49,6 +49,9 @@
 
 #include "qtPal.h"
 #include "../EmuCalls.h"
+#ifdef MCP_SERVER
+#include "../mcp/McpServer.h"
+#endif
 
 
 MainWindow::MainWindow(QWidget *parent)
@@ -2107,6 +2110,23 @@ void MainWindow::onFpsTimer()
 {
     if (m_windowType != EWT_EMULATION)
         return;
+
+#ifdef MCP_SERVER
+    // The listener starts after the initial window has been created.
+    if (!m_mcpLabel && g_McpServer.GetPort()) {
+        const auto port = g_McpServer.GetPort();
+        m_mcpLabel = new QLabel(this);
+        if (g_McpServer.IsRunning()) {
+            m_mcpLabel->setText("MCP");
+            m_mcpLabel->setToolTip(tr("MCP server\nhttp://127.0.0.1:%1/mcp").arg(port));
+        } else {
+            m_mcpLabel->setText("MCP!");
+            m_mcpLabel->setStyleSheet("color: red");
+            m_mcpLabel->setToolTip(tr("Failed to start MCP server on port %1").arg(port));
+        }
+        m_statusBar->addPermanentWidget(m_mcpLabel);
+    }
+#endif
 
     ++m_fpsTimerCnt %= 4;
 

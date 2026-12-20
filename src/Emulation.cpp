@@ -39,6 +39,7 @@
 
 #ifdef MCP_SERVER
 #include "mcp/McpMarshal.h"
+#include "mcp/McpServer.h"
 #endif
 
 using namespace std;
@@ -675,7 +676,8 @@ Platform* Emulation::getCurrentPlatform()
 void Emulation::mcpProcessCommands()
 {
 #ifdef MCP_SERVER
-    mcp::ProcessPendingCommands();
+    if (g_McpServer.IsRunning())
+        mcp::ProcessPendingCommands();
 #endif
 }
 
