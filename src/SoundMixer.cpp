@@ -20,6 +20,7 @@
 // Реализация класса звукового микшера и базовых классов источника звука
 
 #include <algorithm>
+#include <cstdlib>
 
 #include "Globals.h"
 #include "Emulation.h"
@@ -37,8 +38,8 @@ void SoundMixer::operate()
     int rightSample = 0;
     for(auto it = m_soundSources.begin(); it != m_soundSources.end(); it++) {
         StereoSample sample = (*it)->getSample();
-        leftSample += m_volume < 7 ? sample.left : abs(sample.left - (*it)->getMinimumSampleValue());
-        rightSample += m_volume < 7 ? sample.right : abs(sample.right - (*it)->getMinimumSampleValue());
+        leftSample += m_volume < 7 ? sample.left : std::abs(sample.left - (*it)->getMinimumSampleValue());
+        rightSample += m_volume < 7 ? sample.right : std::abs(sample.right - (*it)->getMinimumSampleValue());
     }
 
     leftSample = m_muted ? m_silenceLevel : (leftSample >> m_sampleShift) + m_silenceLevel;
