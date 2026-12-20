@@ -18,6 +18,7 @@
 
 #include <sstream>
 #include <algorithm>
+#include <cstdlib>
 
 #include "Pal.h"
 
@@ -711,7 +712,7 @@ void Emulation::setSpeedByGrade(int speedGrade)
     }
 
     bool slowDown = speedGrade < 0;
-    speedGrade = abs(speedGrade);
+    speedGrade = std::abs(speedGrade);
     double k = (1 << (speedGrade / 12)) * powers[speedGrade % 12];
 
     m_speedUpFactor = m_currentSpeedUpFactor = slowDown ? (1 / k) : k;
