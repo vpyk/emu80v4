@@ -15,7 +15,9 @@ TARGET = Emu80qt
 TEMPLATE = app
 
 #CONFIG += console
-CONFIG += c++17
+# Older Qt 5 qmake versions (including 5.7) only recognize the c++1z spelling.
+equals(QT_MAJOR_VERSION, 5): CONFIG += c++1z
+else: CONFIG += c++17
 
 # The following define makes your compiler emit warnings if you use
 # any feature of Qt which as been marked as deprecated (the exact warnings

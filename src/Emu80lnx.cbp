@@ -13,7 +13,6 @@
                 <Option compiler="gcc" />
                 <Option parameters=" " />
                 <Compiler>
-                    <Add option="-std=c++11" />
                     <Add option="-g" />
                     <Add option="`wx-config --cflags`" />
                     <Add option="-DPAL_SDL" />
@@ -30,7 +29,6 @@
                 <Option compiler="gcc" />
                 <Compiler>
                     <Add option="-O2" />
-                    <Add option="-std=c++11" />
                     <Add option="`wx-config --cflags`" />
                     <Add option="-DPAL_SDL" />
                     <Add option="-DPAL_WX" />
@@ -46,7 +44,6 @@
                 <Option type="0" />
                 <Option compiler="gcc" />
                 <Compiler>
-                    <Add option="-std=c++11" />
                     <Add option="-DPAL_SDL" />
                     <Add option="-DPAL_LITE" />
                     <Add option="-g" />
@@ -59,7 +56,6 @@
                 <Option compiler="gcc" />
                 <Compiler>
                     <Add option="-O2" />
-                    <Add option="-std=c++11" />
                     <Add option="-DPAL_SDL" />
                     <Add option="-DPAL_LITE" />
                 </Compiler>
@@ -70,8 +66,8 @@
         </Build>
         <Compiler>
             <Add option="-Wall" />
-            <Add option="-std=c++11" />
             <Add option="`sdl2-config --cflags`" />
+            <Add option="-std=c++17" />
             <Add directory="3rdparty" />
         </Compiler>
         <Linker>

@@ -26,7 +26,7 @@ TARGETS := $(BUILD_DIR)/$(OUTPUT).js $(BUILD_DIR)/$(OUTPUT).wasm
 PRE_JS := $(SRC_DIR)/wasm/prejs.js
 SRC_WEB_FILES := index.html emu80.js emuframe.html dummyframe.html const.js emu80.css readme.txt
 
-EMFLAGS := -c -g2 -O3 -std=c++11 -DPAL_SDL -DPAL_LITE -DPAL_WASM -sUSE_SDL=2 -I$(SRC_DIR)/3rdparty
+EMFLAGS := -c -g2 -O3 -std=c++17 -DPAL_SDL -DPAL_LITE -DPAL_WASM -sUSE_SDL=2 -I$(SRC_DIR)/3rdparty
 LDFLAGS := -sUSE_SDL=2 -sASSERTIONS=0 -sFETCH=1 -sASYNCIFY=1  -sASYNCIFY_STACK_SIZE=16384 --pre-js $(PRE_JS)
 
 ifeq ($(DBG),1)

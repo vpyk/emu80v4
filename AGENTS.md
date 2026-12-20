@@ -21,7 +21,7 @@ One source tree, four front-ends selected by a `PAL_*` define (see "Platform Abs
 
 - `make install [-f Makefile.xxx]` does a portable install to `~/emu80` (binary + `dist/*` + docs). The emulator needs the `dist/` files (`emu80.conf`, platform dirs, shaders) next to the executable to run at all.
 - Qt build intermediates go to `src/build/` (`obj`, `moc`, `ui`, `qrc`).
-- **Language standard differs per target**: Qt is `c++17`, but the SDL/wx/Lite/WASM Makefiles compile with `-std=c++11`. Core code in `src/*.cpp` (shared by all variants) must stay C++11-compatible; C++17 is only safe in `src/qt/` and `src/mcp/`.
+- **C++17** is the baseline for all targets, including the shared core. Qt 5 uses qmake's `c++1z` spelling for compatibility with Qt 5.7. Keep the 32-bit Windows builds compatible with MinGW GCC 8.1.0. Avoid `<filesystem>` because the header fails to compile with that toolchain.
 - **Adding a source file**: `Makefile.sdlwx`/`.lite`/`.wasm` glob `src/*.cpp`, so nothing to do there, but `src/Emu80qt.pro` (SOURCES/HEADERS) and the Code::Blocks projects `src/Emu80.cbp`/`src/Emu80lnx.cbp` list files explicitly and must be updated by hand.
 - Run with command-line options such as `--platform <name>`, `--conf-file`, `--run <file>`, `--load <file>`, `--disk-a <image>` (see `displayCmdLineHelp()` in `src/Main.cpp`). The start platform comes from `emu80.run`, else the platform chooser.
 
