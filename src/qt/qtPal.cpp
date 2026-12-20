@@ -58,6 +58,10 @@
 #include "../Pal.h"
 #include "../EmuTypes.h"
 #include "../EmuCalls.h"
+#ifdef MCP_SERVER
+#include "../CmdLine.h"
+#include "../mcp/McpServer.h"
+#endif
 
 
 using namespace std;
@@ -265,6 +269,37 @@ void palQtQuit()
     delete application;
     application = nullptr;
 }
+
+
+#ifdef MCP_SERVER
+McpSettings palLoadMcpSettings()
+{
+    QSettings settings;
+    unsigned short port = settings.value("mcp/port").toString().toUShort();
+    return {settings.value("mcp/enabled", false).toBool(), port ? port : MCP_SERVER_PORT};
+}
+
+
+void palStartMcp(const CmdLine& cmdLine)
+{
+    if (cmdLine.checkParam("no-mcp"))
+        return;
+
+    McpSettings config = palLoadMcpSettings();
+    if (cmdLine.checkParam("mcp-port")) {
+        const auto value = cmdLine["mcp-port"];
+        config.port = QString::fromStdString(value).toUShort();
+        if (!config.port || value.find_first_not_of("0123456789") != string::npos) {
+            palLog("Invalid --mcp-port (expected 1-65535), MCP disabled\n");
+            return;
+        }
+    } else if (!config.enabled && !cmdLine.checkParam("mcp"))
+        return;
+
+    if (!g_McpServer.Start(config.port))
+        palLog("Failed to start MCP server on 127.0.0.1:" + to_string(config.port) + "\n");
+}
+#endif
 
 
 void palStart()

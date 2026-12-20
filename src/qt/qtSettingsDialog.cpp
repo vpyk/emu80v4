@@ -25,6 +25,7 @@
 #include "ui_qtSettingsDialog.h"
 
 #include "qtMainWindow.h"
+#include "qtPal.h"
 
 #include "../EmuCalls.h"
 
@@ -34,6 +35,11 @@ SettingsDialog::SettingsDialog(QWidget *parent) :
     ui(new Ui::SettingsDialog)
 {
     ui->setupUi(this);
+#ifdef MCP_SERVER
+    connect(ui->mcpCheckBox, &QCheckBox::toggled, ui->mcpPortSpinBox, &QWidget::setEnabled);
+#else
+    ui->mcpGroupBox->hide();
+#endif
 
     m_mainWindow = (MainWindow*)parent;
     m_platform = m_mainWindow->getPlatformObjectName();
@@ -322,6 +328,13 @@ void SettingsDialog::loadSavedConfig()
 // Устанавливает параметры элементов оправления в соответствии с m_options
 void SettingsDialog::fillControlValues()
 {
+#ifdef MCP_SERVER
+    const auto mcp = palLoadMcpSettings();
+    ui->mcpCheckBox->setChecked(mcp.enabled);
+    ui->mcpPortSpinBox->setValue(mcp.port);
+    ui->mcpPortSpinBox->setEnabled(mcp.enabled);
+#endif
+
     QString val;
 
     // Language
@@ -1106,6 +1119,16 @@ void SettingsDialog::on_applyPushButton_clicked()
 
     if (ui->mouseCaptureCheckBox->isVisible())
         m_options["mouse.relative"] = ui->mouseCaptureCheckBox->isChecked() ? "yes" : "no";
+
+#ifdef MCP_SERVER
+    const auto mcp = palLoadMcpSettings();
+    if (mcp.enabled != ui->mcpCheckBox->isChecked() || mcp.port != ui->mcpPortSpinBox->value()) {
+        QSettings settings;
+        settings.setValue("mcp/enabled", ui->mcpCheckBox->isChecked());
+        settings.setValue("mcp/port", ui->mcpPortSpinBox->value());
+        rebootFlag = true;
+    }
+#endif
 
     saveEnabledPlatformList();
 

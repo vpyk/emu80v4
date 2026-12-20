@@ -22,11 +22,7 @@
 #include "Version.h"
 
 #ifdef PAL_QT
-    #ifndef MCP_SERVER
-        #define TARGET "/qt"
-    #else
-        #define TARGET "/qt-mcp"
-    #endif
+    #define TARGET "/qt"
 #elif defined PAL_WX
     #define TARGET ""
 #else

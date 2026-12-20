@@ -744,6 +744,16 @@
 <context>
     <name>MainWindow</name>
     <message>
+        <source>MCP server
+http://127.0.0.1:%1/mcp</source>
+        <translation>MCP-сервер
+http://127.0.0.1:%1/mcp</translation>
+    </message>
+    <message>
+        <source>Failed to start MCP server on port %1</source>
+        <translation>Не удалось запустить MCP-сервер на порту %1</translation>
+    </message>
+    <message>
         <location filename="qtDebug.cpp" line="174"/>
         <location filename="qtMainWindow.cpp" line="578"/>
         <source>File</source>
@@ -2444,9 +2454,16 @@
         <translation>Стиль Fusion (может быть необходим для темной темы)*</translation>
     </message>
     <message>
-        <location filename="qtSettingsDialog.ui" line="407"/>
-        <source>User interface</source>
-        <translation>Интерфейс пользователя</translation>
+        <source>MCP server</source>
+        <translation>MCP-сервер</translation>
+    </message>
+    <message>
+        <source>Enable MCP server*</source>
+        <translation>Включить MCP-сервер*</translation>
+    </message>
+    <message>
+        <source>Port* :</source>
+        <translation>Порт*:</translation>
     </message>
     <message>
         <location filename="qtSettingsDialog.ui" line="413"/>

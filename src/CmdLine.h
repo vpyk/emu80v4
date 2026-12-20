@@ -1,6 +1,6 @@
 ﻿/*
  *  Emu80 v. 4.x
- *  © Viktor Pykhonin <pyk@mail.ru>, 2023
+ *  © Viktor Pykhonin <pyk@mail.ru>, 2023-2026
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -42,6 +42,11 @@ public:
 private:
     const std::map<std::string, bool> c_allowedParams = {
         {"help", false},
+#ifdef MCP_SERVER
+        {"mcp", false},
+        {"mcp-port", true},
+        {"no-mcp", false},
+#endif
         {"platform", true},
         {"conf-file", true},
         {"post-conf", true},
