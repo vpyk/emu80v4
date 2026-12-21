@@ -36,7 +36,8 @@ class Fdc1793 : public AddressableDevice
     enum FdcAccessMode {
         FAM_WAITING,
         FAM_READING,
-        FAM_WRITING
+        FAM_WRITING,
+        FAM_SECTOR_SEARCH
     };
 
     enum WriteTrackState {
@@ -91,6 +92,11 @@ public:
         bool m_directionIn; // направление движения true=in, false=out
 
         uint64_t m_cmdTime; // cmd timestamp
+        bool m_multiReadSectorSearch = false;
+        uint64_t m_searchIndex = 0;
+        uint64_t diskIndex() const;
+        void startReadSearch();
+        void finishReadSearch();
 
         bool m_irq = false;
         int m_lastCommand = 0;
