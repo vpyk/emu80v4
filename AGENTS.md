@@ -72,6 +72,6 @@ The debugger core is `DebugSession` (`src/DebugSession.{h,cpp}`, one per platfor
 
 ## Conventions
 
-- Source files carry the GPL header with `© Viktor Pykhonin <pyk@mail.ru>, 2016-<year>`; keep it on new files. Comments are a mix of Russian and English.
+- Source files carry the GPL header with `© Viktor Pykhonin <pyk@mail.ru>, 2016-<year>`; keep it on new files. Comments are a mix of Russian and English; write new comments in English and leave existing Russian ones unchanged.
 - Release notes go in `whatsnew.txt` (top section for the current build; markers `+` new, `*` changed, `-` fixed, `!` known issue). The build number is `VER_BUILD` in `src/Version.h`.
 - User docs live in `doc/` (`emu80_manual.md`, `emu80_conf-files.md`); per-platform help is an HTML file referenced by `@HELP_FILE` in each conf.
