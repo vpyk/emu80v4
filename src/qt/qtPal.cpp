@@ -321,11 +321,11 @@ static void startAudio()
     // refilled via a queued event on the object's thread, with no fallback
     // timer, so playback survives event delays only up to the buffer duration.
     // The dedicated audio thread (see palStart) keeps those events flowing
-    // during GUI stalls; 80 ms instead of 50 ms adds headroom on top.
+    // during GUI stalls. The 80 ms buffer provides additional headroom.
     // Periods need not be frame-aligned: readData handles fractional frames.
     audio->setBufferSize(5 * format.bytesForDuration(16000));
 #else
-    audio->setBufferSize(sampleRate / 5);
+    audio->setBufferSize(format.bytesForDuration(60000));
 #endif
     audioDevice->start(sampleRate);
     audio->start(audioDevice);
