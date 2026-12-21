@@ -124,6 +124,7 @@ SOURCES += \
     At29Flash.cpp \
     Specialist.cpp \
     SpecialistSystemFlash.cpp \
+    SpecialistFlashDisk.cpp \
     TapePlayer.cpp \
     TapeRedirector.cpp \
     Ut88.cpp \
@@ -245,6 +246,7 @@ HEADERS  += \
     At29Flash.h \
     Specialist.h \
     SpecialistSystemFlash.h \
+    SpecialistFlashDisk.h \
     TapePlayer.h \
     TapeRedirector.h \
     Ut88.h \

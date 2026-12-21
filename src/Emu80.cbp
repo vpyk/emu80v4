@@ -272,9 +272,11 @@
 		<Unit filename="At29Flash.cpp" />
 		<Unit filename="Specialist.cpp" />
 		<Unit filename="SpecialistSystemFlash.cpp" />
+		<Unit filename="SpecialistFlashDisk.cpp" />
 		<Unit filename="At29Flash.h" />
 		<Unit filename="Specialist.h" />
 		<Unit filename="SpecialistSystemFlash.h" />
+		<Unit filename="SpecialistFlashDisk.h" />
 		<Unit filename="TapePlayer.cpp" />
 		<Unit filename="TapePlayer.h" />
 		<Unit filename="TapeRedirector.cpp" />
