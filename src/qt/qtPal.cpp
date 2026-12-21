@@ -249,7 +249,8 @@ static void onAudioThread(void (*fn)())
 {
 #if defined(Q_OS_WIN) && QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
     if (audioThread && QThread::currentThread() != audioThread) {
-        QMetaObject::invokeMethod(audioDevice, fn, Qt::BlockingQueuedConnection);
+        QMetaObject::invokeMethod(audioDevice, "runCallback", Qt::BlockingQueuedConnection,
+                                  Q_ARG(quintptr, reinterpret_cast<quintptr>(fn)));
         return;
     }
 #endif
@@ -312,9 +313,10 @@ static void startAudio()
 #endif
 
 #if defined(Q_OS_WIN) && QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-    // WinMM в Qt 5 делит буфер на пять периодов. При запасе 50 мс
-    // следующий запрос может прийти лишь через 60 мс. Выравниваем
-    // каждый период по целому числу стереокадров.
+    // WinMM in Qt 5 splits the buffer into five periods and refills it via
+    // queued events on the GUI thread, which can be delayed. The 80 ms
+    // headroom instead of 50 ms survives such delays. Periods need not be
+    // frame-aligned: readData handles fractional frames.
     audio->setBufferSize(5 * format.bytesForDuration(16000));
 #else
     audio->setBufferSize(sampleRate / 5);

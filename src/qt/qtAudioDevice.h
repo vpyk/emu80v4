@@ -35,6 +35,13 @@ class EmuAudioIoDevice : public QIODevice
         void start(int sampleRate = 0);
         void stop();
 
+#if defined(Q_OS_WIN) && QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+    public slots:
+        // The callback arrives as quintptr: the string-based invokeMethod
+        // works with Qt 5.6, while the functor overload requires Qt 5.10.
+        void runCallback(quintptr callback);
+#endif
+
     protected:
         qint64 readData(char* data, qint64 maxSize) override;
         qint64 writeData(const char*, qint64) override {return 0;}

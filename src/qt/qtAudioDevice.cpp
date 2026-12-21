@@ -38,6 +38,14 @@ void EmuAudioIoDevice::stop()
 }
 
 
+#if defined(Q_OS_WIN) && QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+void EmuAudioIoDevice::runCallback(quintptr callback)
+{
+    reinterpret_cast<void (*)()>(callback)();
+}
+#endif
+
+
 qint64 EmuAudioIoDevice::readData(char *data, qint64 maxSize)
 {
     QMutexLocker lock(&m_mutex);
