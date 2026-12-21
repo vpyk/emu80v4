@@ -1,4 +1,13 @@
-// Сборка с QtCore, qtAudioDevice.cpp и moc_qtAudioDevice.cpp без NDEBUG.
+// Standalone test for EmuAudioIoDevice; needs only QtCore and moc.
+// Build and run from the repository root (Qt 6 example; for Qt 5 use
+// the matching moc and Qt5Core instead):
+//   moc src/qt/qtAudioDevice.h -o moc_qtAudioDevice.cpp
+//   g++ -std=c++17 -fPIC -I src/qt tests/qtAudioDeviceTest.cpp \
+//       src/qt/qtAudioDevice.cpp moc_qtAudioDevice.cpp \
+//       $(pkg-config --cflags --libs Qt6Core) -o qtAudioDeviceTest
+//   ./qtAudioDeviceTest
+// The test prints progress and aborts on a failed check.
+#undef NDEBUG // keep the assert() checks active even in release builds
 #include "qtAudioDevice.h"
 #include <cassert>
 #include <cstdio>
