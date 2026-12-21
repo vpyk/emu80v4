@@ -57,6 +57,28 @@ int main()
     assert(dev.read(block, 4) == 4);
     for (int i = 0; i < 4; ++i) assert(!block[i]);
 
+    // At 96 kHz, two 40 ms batches span five 16 ms WinMM periods.
+    // The second batch arrives with 768 frames still queued.
+    constexpr int batch = 96000 * 40 / 1000;
+    constexpr int period = 96000 * 16 / 1000;
+    int produced = 0, consumed = 0;
+    for (int periods : {2, 3}) {
+        for (int i = 0; i < batch; ++i)
+            dev.addSample(++produced);
+        for (int p = 0; p < periods; ++p) {
+            int16_t pcm[2 * period];
+            assert(dev.read(reinterpret_cast<char*>(pcm), sizeof(pcm)) == sizeof(pcm));
+            for (int i = 0; i < period; ++i) {
+                ++consumed;
+                if (pcm[2*i] != consumed || pcm[2*i+1] != consumed) {
+                    std::fprintf(stderr, "96 kHz: expected frame %d, got (%d, %d)\n",
+                                 consumed, pcm[2*i], pcm[2*i+1]);
+                    return 1;
+                }
+            }
+        }
+    }
+
     for (int rate : {44100, 48000, 96000}) {
         dev.stop();
         dev.start(rate);

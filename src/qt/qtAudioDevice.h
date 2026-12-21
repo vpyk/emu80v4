@@ -48,7 +48,8 @@ class EmuAudioIoDevice : public QIODevice
         qint64 bytesAvailable() const override;
 
     private:
-        static constexpr int capacity = 4096;
+        // Allow a 50 ms emulation step plus a pending 16 ms period at 96 kHz.
+        static constexpr int capacity = 8192;
         QMutex m_mutex;
         uint32_t m_buf[capacity];
         int m_first = 0;
