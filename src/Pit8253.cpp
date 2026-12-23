@@ -220,6 +220,18 @@ void Pit8253Counter::operateForTicks(int ticks)
 
 void Pit8253Counter::updateState()
 {
+    if (m_extClockMode) {
+        // В каскаде учитываем импульсы до текущего такта, в том числе
+        // перед защёлкиванием и перезагрузкой ведомого счётчика.
+        if (m_clockSource) {
+            m_clockSource->updateState();
+            int ticks = m_clockSource->m_sumOutTicks;
+            m_clockSource->m_sumOutTicks = 0;
+            operateForTicks(ticks);
+        }
+        return;
+    }
+
     uint64_t curClock = g_emulation->getCurClock();
 
 #ifndef LESS_64BIT_DIVS
@@ -301,8 +313,7 @@ void Pit8253Counter::resetStats()
 
 void Pit8253Counter::setMode(int mode)
 {
-    if (!m_extClockMode)
-        updateState();
+    updateState();
 
     m_mode = mode;
     m_wasShot = false;
@@ -354,8 +365,7 @@ void Pit8253Counter::setHalfOfCounter()
 
 void Pit8253Counter::setCounter(uint16_t counter)
 {
-    if (!m_extClockMode)
-        updateState();
+    updateState();
 
     m_counterInitValue = counter;
 
@@ -398,8 +408,7 @@ void Pit8253Counter::setGate(bool gate)
     if (gate == m_gate)
         return;
 
-    if (!m_extClockMode)
-        updateState();
+    updateState();
 
     m_gate = gate;
     switch (m_mode) {
@@ -510,8 +519,7 @@ void Pit8253::writeByte(int addr, uint8_t value)
         if (loadMode == PRLM_LATCH) {
             // команда защелкивания
             if (!m_latched[counterNum]) {
-                if (!m_counters[counterNum]->m_extClockMode)
-                    m_counters[counterNum]->updateState();
+                m_counters[counterNum]->updateState();
                 m_latched[counterNum] = true;
                 m_latches[counterNum] = m_counters[counterNum]->m_counter;
                 m_waitingHi[counterNum] = false;
@@ -558,8 +566,7 @@ uint8_t Pit8253::readByte(int addr)
         return 0xFF; //!!!
     } else {
         // регистр счетчика
-        if (!m_counters[addr]->getExtClockMode())
-            m_counters[addr]->updateState();
+        m_counters[addr]->updateState();
         uint16_t cntVal = m_latched[addr] ? m_latches[addr] : m_counters[addr]->m_counter;
         uint8_t res = m_waitingHi[addr] ? (cntVal & 0xff00) >> 8 : cntVal & 0xff;
         if (m_waitingHi[addr])
