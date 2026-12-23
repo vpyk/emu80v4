@@ -18,6 +18,7 @@
 
 #include <sstream>
 #include <algorithm>
+#include <cstdlib>
 
 #include "Pal.h"
 
@@ -39,6 +40,7 @@
 
 #ifdef MCP_SERVER
 #include "mcp/McpMarshal.h"
+#include "mcp/McpServer.h"
 #endif
 
 using namespace std;
@@ -675,7 +677,8 @@ Platform* Emulation::getCurrentPlatform()
 void Emulation::mcpProcessCommands()
 {
 #ifdef MCP_SERVER
-    mcp::ProcessPendingCommands();
+    if (g_McpServer.IsRunning())
+        mcp::ProcessPendingCommands();
 #endif
 }
 
@@ -709,7 +712,7 @@ void Emulation::setSpeedByGrade(int speedGrade)
     }
 
     bool slowDown = speedGrade < 0;
-    speedGrade = abs(speedGrade);
+    speedGrade = std::abs(speedGrade);
     double k = (1 << (speedGrade / 12)) * powers[speedGrade % 12];
 
     m_speedUpFactor = m_currentSpeedUpFactor = slowDown ? (1 / k) : k;

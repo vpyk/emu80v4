@@ -12,7 +12,7 @@ endif
 CXXFLAGS ?= -O2 -Wall
 
 # Mandatory flags are kept separately, so overriding CXXFLAGS doesn't drop them
-EMU_CXXFLAGS := -std=c++11 $(shell sdl2-config --cflags) -DPAL_SDL -DPAL_LITE -I$(SRC_DIR)/3rdparty
+EMU_CXXFLAGS := $(shell sdl2-config --cflags) -std=c++17 -DPAL_SDL -DPAL_LITE -I$(SRC_DIR)/3rdparty
 LDLIBS := $(shell sdl2-config --libs) -lGL
 
 SOURCES := $(wildcard $(SRC_DIR)/*.cpp $(SRC_DIR)/sdl/*.cpp $(SRC_DIR)/lite/*.cpp $(SRC_DIR)/3rdparty/z80/*.cpp)

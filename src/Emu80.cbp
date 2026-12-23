@@ -12,7 +12,6 @@
 				<Option type="0" />
 				<Option compiler="gcc" />
 				<Compiler>
-					<Add option="-std=c++11" />
 					<Add option="-g" />
 					<Add option="-DPAL_SDL" />
 					<Add option="-DPAL_WX" />
@@ -32,7 +31,6 @@
 				<Option compiler="gcc" />
 				<Compiler>
 					<Add option="-O2" />
-					<Add option="-std=c++11" />
 					<Add option="-DPAL_SDL" />
 					<Add option="-DPAL_WX" />
 					<Add option="-D__WXMSW__" />
@@ -51,7 +49,6 @@
 				<Option type="0" />
 				<Option compiler="gcc" />
 				<Compiler>
-					<Add option="-std=c++11" />
 					<Add option="-DPAL_SDL" />
 					<Add option="-DPAL_LITE" />
 					<Add option="-g" />
@@ -64,7 +61,6 @@
 				<Option compiler="gcc" />
 				<Compiler>
 					<Add option="-O2" />
-					<Add option="-std=c++11" />
 					<Add option="-DPAL_SDL" />
 					<Add option="-DPAL_LITE" />
 				</Compiler>
@@ -75,6 +71,7 @@
 		</Build>
 		<Compiler>
 			<Add option="-Wall" />
+			<Add option="-std=c++17" />
 			<Add option="-D__GNUWIN32__" />
 			<Add directory="$(#sdl2.include)" />
 			<Add directory="$(#wx)/lib/mswu" />

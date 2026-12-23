@@ -35,6 +35,15 @@ void palQtQuit();
 const std::string& palGetBasePath();
 
 void palStart();
+#ifdef MCP_SERVER
+class CmdLine;
+struct McpSettings {
+    bool enabled;
+    unsigned short port;
+};
+McpSettings palLoadMcpSettings();
+void palStartMcp(const CmdLine& cmdLine);
+#endif
 void palPause();
 void palResume();
 

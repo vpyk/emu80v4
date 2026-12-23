@@ -245,6 +245,9 @@ private:
     QLabel* m_speedLabel;
     QLabel* m_crtModeLabel;
     QLabel* m_dmaTimeLabel;
+#ifdef MCP_SERVER
+    QLabel* m_mcpLabel = nullptr;
+#endif
     QLabel* m_imageSizeLabel;
     QLabel* m_kbdLabel;
     QLabel* m_colorLabel;

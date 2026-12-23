@@ -15,7 +15,9 @@ TARGET = Emu80qt
 TEMPLATE = app
 
 #CONFIG += console
-CONFIG += c++17
+# Older Qt 5 qmake versions (including 5.7) only recognize the c++1z spelling.
+equals(QT_MAJOR_VERSION, 5): CONFIG += c++1z
+else: CONFIG += c++17
 
 # The following define makes your compiler emit warnings if you use
 # any feature of Qt which as been marked as deprecated (the exact warnings
@@ -332,11 +334,10 @@ isEmpty(NO_QT_DEBUGGER) {
     RESOURCES += qt/dbgfont.qrc
 }
 
-# MCP Server support — enable with: qmake MCP_SERVER=1 src/Emu80qt.pro
-# or set environment variable: MCP_SERVER=1 qmake src/Emu80qt.pro
+# MCP support is built in by default. Disable with qmake MCP_SERVER=0.
 isEmpty(MCP_SERVER):MCP_SERVER = $$(MCP_SERVER)
-!isEmpty(MCP_SERVER):equals(MCP_SERVER, 1) {
-    TARGET = Emu80qt-mcp
+isEmpty(MCP_SERVER):MCP_SERVER = 1
+equals(MCP_SERVER, 1) {
     DEFINES += MCP_SERVER
     SOURCES += \
         mcp/McpMarshal.cpp \

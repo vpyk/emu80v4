@@ -6,7 +6,7 @@ debugging and reverse-engineering tasks for Soviet-era home computers.
 
 ## Transport
 
-**Streamable HTTP on `127.0.0.1` only** (port `MCP_SERVER_PORT` = 19781,
+**Streamable HTTP on `127.0.0.1` only** (default port `MCP_SERVER_PORT` = 19781,
 defined in `McpServer.h`). Runs as a background thread inside the GUI app.
 Security: loopback-only (full memory write access).
 
@@ -31,8 +31,14 @@ wrappers over existing emulator objects:
 
 Qt 6 with MinGW (primary):
 
-    qmake MCP_SERVER=1 src/Emu80qt.pro
+    qmake src/Emu80qt.pro
     mingw32-make -j4
+
+Qt builds include MCP by default. Pass `MCP_SERVER=0` to qmake to omit it.
+Both builds produce `Emu80qt`. The listener is off by default. Enable it in
+System settings and restart, or use `--mcp` for one run. `--mcp-port N`
+enables it on port 1–65535. `--no-mcp` overrides both options and settings.
+Use the same port in the client URL.
 
 Third-party headers vendored under `3rdparty/`:
 - `nlohmann/json` v3.11.3 (MIT)

@@ -76,7 +76,12 @@ void getWinCmdLine(int& argc, char**& argv)
 void displayCmdLineHelp()
 {
     palMsgBox("Usage: " EXE_NAME " [options]\n\n"\
-            "Options are:\n"\
+            "Options are:\n"
+#ifdef MCP_SERVER
+            " --mcp                 Enable MCP\n"
+            " --mcp-port <1-65535>  Enable MCP on the specified port\n"
+            " --no-mcp              Disable MCP\n"
+#endif
             " --platform <platform_name>\n"\
             " --conf-file <conf_file>\n"\
             " --post-conf <post_conf_file>\n"\
@@ -129,7 +134,7 @@ int main (int argc, char** argv)
     palStart();
 
 #ifdef MCP_SERVER
-    g_McpServer.Start(MCP_SERVER_PORT);
+    palStartMcp(cmdLine);
 #endif
 
     palExecute();
