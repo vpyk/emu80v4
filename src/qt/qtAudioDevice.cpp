@@ -1,6 +1,6 @@
 ﻿/*
  *  Emu80 v. 4.x
- *  © Viktor Pykhonin <pyk@mail.ru>, 2017-2024
+ *  © Viktor Pykhonin <pyk@mail.ru>, 2017-2026
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -22,6 +22,19 @@
 
 void EmuAudioIoDevice::start(int sampleRate)
 {
+    const auto framesForMs = [sampleRate](int ms) {
+        return int(qint64(sampleRate) * ms / 1000);
+    };
+    // Keep room for a partial frame even at very low sample rates.
+    m_maxCount = sampleRate > 0 ? qBound(2, framesForMs(80), capacity) : capacity;
+    m_windowSize = sampleRate > 0 ? qMax(1, framesForMs(100)) : 0;
+    m_windowFrames = 0;
+    m_minQueued = capacity;
+    m_trimThreshold = framesForMs(17);
+    m_targetCount = framesForMs(8);
+    m_dropCount = qBound(1, framesForMs(5), capacity / 2);
+    m_fadeFrames = framesForMs(2);
+
     // Фильтр верхних частот первого порядка с частотой среза 10 Гц.
     m_dcFactor = sampleRate > 0 ? 1.0 - std::exp(-2.0 * 3.141592653589793 * 10 / sampleRate) : 0;
     m_dc[0] = m_dc[1] = 0;
@@ -76,9 +89,46 @@ qint64 EmuAudioIoDevice::readData(char *data, qint64 maxSize)
             m_offset = 0;
             m_first = (m_first + 1) % capacity;
             --m_count;
+            if (m_windowSize)
+                ++m_windowFrames;
+        }
+    }
+    // Qt may pull several periods in quick succession. Only trim the backlog
+    // that survived every read in the observation window.
+    if (m_windowSize && maxSize > 0) {
+        m_minQueued = qMin(m_minQueued, m_count - int(m_offset != 0));
+        if (m_windowFrames >= m_windowSize) {
+            if (m_minQueued > m_trimThreshold)
+                discardFrames(m_minQueued - m_targetCount);
+            m_windowFrames = 0;
+            m_minQueued = capacity;
         }
     }
     return maxSize;
+}
+
+
+void EmuAudioIoDevice::discardFrames(int count)
+{
+    // Crossfade the two runs of unfiltered PCM, skipping any partial frame.
+    const int partial = m_offset != 0;
+    const int start = m_first + partial;
+    const int fade = qMin(m_fadeFrames, m_count - partial - count);
+    for (int i = 0; i < fade; ++i) {
+        int16_t from[2], to[2];
+        auto& dest = m_buf[(start + count + i) % capacity];
+        memcpy(from, &m_buf[(start + i) % capacity], sizeof(from));
+        memcpy(to, &dest, sizeof(to));
+        for (int ch = 0; ch < 2; ++ch)
+            to[ch] = int16_t((from[ch] * (fade - i) + to[ch] * i) / fade);
+        memcpy(&dest, to, sizeof(to));
+    }
+    // The remaining bytes of a partially read frame are already filtered.
+    const int next = (m_first + count) % capacity;
+    if (partial)
+        m_buf[next] = m_buf[m_first];
+    m_first = next;
+    m_count -= count;
 }
 
 
@@ -99,6 +149,10 @@ void EmuAudioIoDevice::addSample(int16_t leftSample, int16_t rightSample)
 {
     QMutexLocker lock(&m_mutex);
     m_lastSample = (uint32_t(uint16_t(rightSample)) << 16) | uint16_t(leftSample);
+    if (m_count == m_maxCount && m_windowSize) {
+        discardFrames(m_dropCount);
+        m_minQueued = 0;
+    }
     if (m_count < capacity) {
         m_buf[(m_first + m_count) % capacity] = m_lastSample;
         ++m_count;

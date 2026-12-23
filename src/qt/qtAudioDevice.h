@@ -1,6 +1,6 @@
 ﻿/*
  *  Emu80 v. 4.x
- *  © Viktor Pykhonin <pyk@mail.ru>, 2017-2025
+ *  © Viktor Pykhonin <pyk@mail.ru>, 2017-2026
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -48,14 +48,26 @@ class EmuAudioIoDevice : public QIODevice
         qint64 bytesAvailable() const override;
 
     private:
-        // Allow a 50 ms emulation step plus a pending 16 ms period at 96 kHz.
+        // Enough space for 80 ms of stereo at 96 kHz.
         static constexpr int capacity = 8192;
+        void discardFrames(int count);
+
         QMutex m_mutex;
         uint32_t m_buf[capacity];
         int m_first = 0;
         int m_count = 0;
         int m_offset = 0;
         uint32_t m_lastSample = 0;
+
+        int m_maxCount = capacity;
+        int m_windowSize = 0;
+        int m_windowFrames = 0;
+        int m_minQueued = capacity;
+        int m_trimThreshold = 0;
+        int m_targetCount = 0;
+        int m_dropCount = 0;
+        int m_fadeFrames = 0;
+
         double m_dc[2] = {};
         double m_dcFactor = 0;
 };

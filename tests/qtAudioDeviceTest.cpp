@@ -11,11 +11,123 @@
 #include "qtAudioDevice.h"
 #include <cassert>
 #include <cstdio>
+#include <cstdlib>
 #include <cmath>
 #include <cstring>
+#include <vector>
+
+static void testLatency(int rate)
+{
+    EmuAudioIoDevice dev;
+    dev.start(rate);
+    const int period = rate / 100;
+    std::vector<int16_t> pcm(2 * period);
+    const int bytes = period * 4;
+
+    // Keep pulling during a 40 ms stall, then catch up in one 50 ms step.
+    // After recovery a marker should follow the retained 8 ms of audio.
+    for (int block = 0; block <= 40; ++block) {
+        int periods = 1;
+        if (block >= 10 && block < 14)
+            periods = 0;
+        else if (block == 14)
+            periods = 5;
+        for (int i = 0; i < periods * period; ++i)
+            dev.addSample(block == 40 && i == 0 ? 20000 : 0);
+        assert(dev.read(reinterpret_cast<char*>(pcm.data()), bytes) == bytes);
+    }
+    int delay = 0;
+    while (delay < period && pcm[2 * delay] < 10000)
+        ++delay;
+    std::printf("%d Hz: marker after stall at frame %d of %d\n", rate, delay, period);
+    assert(delay == rate * 8 / 1000);
+    assert(pcm[2 * delay] == pcm[2 * delay + 1]);
+}
+
+static void testOverflow(int rate)
+{
+    EmuAudioIoDevice dev;
+    dev.start(rate);
+    const int limit = rate * 80 / 1000;
+    const int dropped = rate * 5 / 1000;
+
+    // Overflow while part of a filtered stereo frame is still pending.
+    const int16_t pair[] = {10000, -10000};
+    dev.addSample(pair[0], pair[1]);
+    char frame[4];
+    assert(dev.read(frame, 1) == 1);
+    for (int i = 1; i < limit; ++i)
+        dev.addSample(0);
+    dev.addSample(25000, -25000);
+    dev.addSample(0);
+    assert(dev.read(frame + 1, 3) == 3);
+    assert(!std::memcmp(frame, pair, sizeof(frame)));
+
+    // The marker must survive at the exact position left by the 5 ms cut.
+    std::vector<int16_t> pcm(2 * limit);
+    assert(dev.read(reinterpret_cast<char*>(pcm.data()), limit * 4) == limit * 4);
+    for (int i = 0; i < limit; ++i) {
+        const bool marker = i == limit - dropped - 1;
+        assert((pcm[2*i] > 20000) == marker);
+        assert((pcm[2*i+1] < -20000) == marker);
+    }
+}
+
+static void testCrossfade()
+{
+    EmuAudioIoDevice dev;
+    dev.start(48000);
+    // A 5 ms cut would jump straight from silence to full signal.
+    for (int i = 0; i < 240; ++i)
+        dev.addSample(0);
+    for (int i = 240; i <= 3840; ++i)
+        dev.addSample(16000, -16000);
+
+    // The first 2 ms should ramp up smoothly, with opposite polarities.
+    int16_t pcm[2 * 97];
+    assert(dev.read(reinterpret_cast<char*>(pcm), sizeof(pcm)) == sizeof(pcm));
+    assert(pcm[0] == 0 && pcm[1] == 0);
+    for (int i = 1; i <= 96; ++i) {
+        const int step = pcm[2*i] - pcm[2*i - 2];
+        assert(step > 0 && step < 200);
+        assert(std::abs(pcm[2*i] + pcm[2*i + 1]) <= 1);
+    }
+    assert(pcm[192] > 14000);
+}
+
+static void testFilteredBatches()
+{
+    // Compare 40 ms bursts with an uninterrupted stream at 96 kHz.
+    EmuAudioIoDevice dev, reference;
+    dev.start(96000);
+    reference.start(96000);
+    constexpr int batch = 3840;
+    constexpr int period = 1536;
+    int16_t actual[2 * period], expected[2 * period];
+    int produced = 0, consumed = 0;
+    const auto sample = [](int i) { return int16_t(i % 997 * 30 - 15000); };
+    for (int pass = 0; pass < 10; ++pass) {
+        for (int i = 0; i < batch; ++i)
+            dev.addSample(sample(produced++));
+        while (produced - consumed >= period) {
+            for (int i = 0; i < period; ++i)
+                reference.addSample(sample(consumed++));
+            assert(dev.read(reinterpret_cast<char*>(actual), sizeof(actual)) == sizeof(actual));
+            assert(reference.read(reinterpret_cast<char*>(expected), sizeof(expected)) == sizeof(expected));
+            assert(!std::memcmp(actual, expected, sizeof(actual)));
+        }
+    }
+}
 
 int main()
 {
+    testCrossfade();
+    testFilteredBatches();
+    for (int rate : {8000, 22050, 44100, 48000, 96000}) {
+        testLatency(rate);
+        testOverflow(rate);
+    }
+
     EmuAudioIoDevice dev;
     dev.start();
     char block[9600];
