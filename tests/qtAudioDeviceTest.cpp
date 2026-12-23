@@ -5,6 +5,50 @@
 #include <cmath>
 #include <cstring>
 
+// После четырёх запросов без данных эмулятор догоняет часы за один шаг.
+// Измеряем положение следующего импульса относительно начала его блока.
+static void testLatency(int rate)
+{
+    EmuAudioIoDevice dev;
+    dev.start(rate);
+    const int period = rate / 100;
+    int16_t pcm[2 * 960];
+    for (int block = 0; block <= 60; ++block) {
+        const int periods = block == 14 ? 5 : (block >= 10 && block < 14 ? 0 : 1);
+        for (int i = 0; i < periods * period; ++i)
+            dev.addSample(block == 60 && i == 0 ? 20000 : 0);
+        const int bytes = period * 4;
+        assert(dev.read(reinterpret_cast<char*>(pcm), bytes) == bytes);
+    }
+    int delay = 0;
+    while (delay < period && pcm[2 * delay] < 10000)
+        ++delay;
+    std::printf("%d Hz: marker after stall at frame %d of %d\n", rate, delay, period);
+    assert(delay < period && delay <= rate / 125);
+    assert(pcm[2 * delay] == pcm[2 * delay + 1]);
+
+    // При переполнении сохраняем начатый кадр и самые свежие данные.
+    dev.stop();
+    dev.start(rate);
+    const int16_t pair[] = {10000, -10000};
+    dev.addSample(pair[0], pair[1]);
+    char frame[4];
+    assert(dev.read(frame, 1) == 1);
+    for (int i = 0; i < 8192; ++i)
+        dev.addSample(0);
+    dev.addSample(25000, -25000);
+    dev.addSample(0);
+    assert(dev.read(frame + 1, 3) == 3);
+    assert(!std::memcmp(frame, pair, sizeof(frame)));
+    int markers = 0;
+    for (int i = 0; i < 4096; ++i) {
+        assert(dev.read(reinterpret_cast<char*>(pcm), 4) == 4);
+        if (pcm[0] > 20000 && pcm[1] < -20000)
+            ++markers;
+    }
+    assert(markers == 1);
+}
+
 int main()
 {
     EmuAudioIoDevice dev;
@@ -49,6 +93,7 @@ int main()
     for (int i = 0; i < 4; ++i) assert(!block[i]);
 
     for (int rate : {44100, 48000, 96000}) {
+        testLatency(rate);
         dev.stop();
         dev.start(rate);
         dev.addSample(8191, -16384);

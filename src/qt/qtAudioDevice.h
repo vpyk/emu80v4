@@ -42,7 +42,12 @@ class EmuAudioIoDevice : public QIODevice
 
     private:
         static constexpr int capacity = 4096;
+        void discardFrames(int count);
+
         QMutex m_mutex;
+        int m_rate = 0;
+        int m_windowFrames = 0;
+        int m_minQueued = capacity;
         uint32_t m_buf[capacity];
         int m_first = 0;
         int m_count = 0;
