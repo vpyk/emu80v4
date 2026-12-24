@@ -75,6 +75,51 @@ static void testDisabledLatencyTrim(int rate, int extraFrames)
     }
 }
 
+static void testPulseAudioBurst(int rate, int followUps, bool excess)
+{
+    const int period = rate / 50;
+    const int bytes = period * 4;
+    int freeBytes = bytes;
+    EmuAudioIoDevice dev;
+    dev.setOutputBufferQuery([&] {
+        return EmuAudioIoDevice::OutputBuffer{freeBytes, bytes};
+    });
+    dev.start(rate);
+    std::vector<int16_t> pcm(2 * period);
+
+    // At 100 ms the backend still needs one or two consecutive reads.
+    // Put a marker at the very end of the burst and optionally queue an
+    // additional period that should be trimmed only after the last read.
+    const int marker = (5 + followUps) * period - 1;
+    const int reserve = (followUps + int(excess)) * period;
+    int produced = 0;
+    for (int block = 0; block < 5; ++block) {
+        while (produced < reserve + (block + 1) * period)
+            dev.addSample(produced++ == marker ? 20000 : 0);
+        if (block == 4)
+            freeBytes = (1 + followUps) * bytes;
+        assert(dev.read(reinterpret_cast<char*>(pcm.data()), bytes) == bytes);
+    }
+    for (int remaining = followUps; remaining > 0; --remaining) {
+        freeBytes = remaining * bytes;
+        assert(dev.read(reinterpret_cast<char*>(pcm.data()), bytes) == bytes);
+        for (int i = 0; i < period; ++i) {
+            const bool last = remaining == 1 && i == period - 1;
+            assert((pcm[2*i] > 10000) == last);
+            assert((pcm[2*i+1] > 10000) == last);
+        }
+    }
+
+    // The next marker follows only the retained backlog, if any.
+    for (int i = 0; i < period; ++i)
+        dev.addSample(i == 0 ? -20000 : 0);
+    freeBytes = bytes + bytes / 2;
+    assert(dev.read(reinterpret_cast<char*>(pcm.data()), bytes) == bytes);
+    const int delay = excess ? rate * 8 / 1000 : 0;
+    for (int i = 0; i < period; ++i)
+        assert((pcm[2*i] < -10000) == (i == delay));
+}
+
 static void testOverflow(int rate, bool trimLatency)
 {
     EmuAudioIoDevice dev;
@@ -158,6 +203,10 @@ int main()
         testLatency(rate);
         testDisabledLatencyTrim(rate, 0);
         testDisabledLatencyTrim(rate, rate * 34 / 1000);
+        for (int followUps : {1, 2}) {
+            testPulseAudioBurst(rate, followUps, false);
+            testPulseAudioBurst(rate, followUps, true);
+        }
         testOverflow(rate, true);
         testOverflow(rate, false);
     }

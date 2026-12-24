@@ -62,6 +62,15 @@ void EmuAudioIoDevice::runCallback(quintptr callback)
 
 qint64 EmuAudioIoDevice::readData(char *data, qint64 maxSize)
 {
+    // The backend has not yet written this read to its output buffer.
+    // Query it outside the FIFO lock, on the output's own thread.
+    bool deferTrim = false;
+    if (m_queryOutput && maxSize > 0) {
+        const auto output = m_queryOutput();
+        deferTrim = output.periodBytes <= 0 || output.freeBytes < maxSize
+                    || output.freeBytes - maxSize >= output.periodBytes;
+    }
+
     QMutexLocker lock(&m_mutex);
     // Qt может запросить сразу несколько периодов. Короткое чтение
     // оставляет часть выходного буфера пустой до следующего вызова.
@@ -98,6 +107,12 @@ qint64 EmuAudioIoDevice::readData(char *data, qint64 maxSize)
     if (m_windowSize && maxSize > 0) {
         m_minQueued = qMin(m_minQueued, m_count - int(m_offset != 0));
         if (m_windowFrames >= m_windowSize) {
+            // Include the remaining reads in the minimum. Saturate the counter
+            // if the backend keeps requesting data or its state is unavailable.
+            if (deferTrim) {
+                m_windowFrames = m_windowSize;
+                return maxSize;
+            }
             if (m_minQueued > m_trimThreshold)
                 discardFrames(m_minQueued - m_targetCount);
             m_windowFrames = 0;

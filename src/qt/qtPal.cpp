@@ -328,11 +328,12 @@ static void startAudio()
     audio->setBufferSize(format.bytesForDuration(60000));
 #endif
 #if defined(Q_OS_LINUX) && QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-    // PulseAudio read bursts make periodic trimming audible; keep the 80 ms overflow cap only.
-    audioDevice->start(sampleRate, false);
-#else
-    audioDevice->start(sampleRate);
+    // Qt 5 PulseAudio queues another read when at least one more period fits.
+    audioDevice->setOutputBufferQuery([] {
+        return EmuAudioIoDevice::OutputBuffer{audio->bytesFree(), audio->periodSize()};
+    });
 #endif
+    audioDevice->start(sampleRate);
     audio->start(audioDevice);
 }
 

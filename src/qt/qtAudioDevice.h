@@ -21,6 +21,7 @@
 
 #include <QIODevice>
 #include <QMutex>
+#include <functional>
 
 class EmuAudioIoDevice : public QIODevice
 {
@@ -28,6 +29,12 @@ class EmuAudioIoDevice : public QIODevice
 
     public:
         bool isSequential() const override {return true;}
+
+        struct OutputBuffer {
+            int freeBytes;
+            int periodBytes;
+        };
+        void setOutputBufferQuery(const std::function<OutputBuffer()>& query) {m_queryOutput = query;}
 
         void addSample(int16_t sample); // mono
         void addSample(int16_t leftSample, int16_t rightSample); //stereo
@@ -52,6 +59,7 @@ class EmuAudioIoDevice : public QIODevice
         static constexpr int capacity = 8192;
         void discardFrames(int count);
 
+        std::function<OutputBuffer()> m_queryOutput;
         QMutex m_mutex;
         uint32_t m_buf[capacity];
         int m_first = 0;
