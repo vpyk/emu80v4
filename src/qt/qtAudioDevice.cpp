@@ -27,16 +27,14 @@ void EmuAudioIoDevice::start(int sampleRate, bool trimLatency)
     };
     // Keep room for a partial frame even at very low sample rates.
     m_maxCount = sampleRate > 0 ? qBound(2, framesForMs(80), capacity) : capacity;
-    m_windowSize = sampleRate > 0 ? qMax(1, framesForMs(100)) : 0;
+    // Disabling periodic trimming must leave the overflow limit active.
+    m_dropCount = sampleRate > 0 ? qBound(1, framesForMs(5), capacity / 2) : 0;
+    m_windowSize = trimLatency && sampleRate > 0 ? qMax(1, framesForMs(100)) : 0;
     m_windowFrames = 0;
     m_minQueued = capacity;
     m_trimThreshold = framesForMs(17);
     m_targetCount = framesForMs(8);
-    m_dropCount = qBound(1, framesForMs(5), capacity / 2);
     m_fadeFrames = framesForMs(2);
-    m_trimLatency = trimLatency;
-    m_trimPending = false;
-    m_trimNewFrames = 0;
 
     // Фильтр верхних частот первого порядка с частотой среза 10 Гц.
     m_dcFactor = sampleRate > 0 ? 1.0 - std::exp(-2.0 * 3.141592653589793 * 10 / sampleRate) : 0;
@@ -96,15 +94,12 @@ qint64 EmuAudioIoDevice::readData(char *data, qint64 maxSize)
                 ++m_windowFrames;
         }
     }
-    // Track the backlog that survived every read in the observation window.
-    // Trim it when new samples arrive so an immediate follow-up read cannot exhaust the queue.
-    if (m_trimLatency && m_windowSize && maxSize > 0) {
+    // Only trim the backlog that survived every read in the observation window.
+    if (m_windowSize && maxSize > 0) {
         m_minQueued = qMin(m_minQueued, m_count - int(m_offset != 0));
         if (m_windowFrames >= m_windowSize) {
-            if (m_minQueued > m_trimThreshold && !m_trimPending) {
-                m_trimPending = true;
-                m_trimNewFrames = 0;
-            }
+            if (m_minQueued > m_trimThreshold)
+                discardFrames(m_minQueued - m_targetCount);
             m_windowFrames = 0;
             m_minQueued = capacity;
         }
@@ -153,23 +148,8 @@ void EmuAudioIoDevice::addSample(int16_t sample)
 void EmuAudioIoDevice::addSample(int16_t leftSample, int16_t rightSample)
 {
     QMutexLocker lock(&m_mutex);
-    if (m_trimPending) {
-        const int queued = m_count - int(m_offset != 0);
-        if (queued <= m_trimThreshold) {
-            m_trimPending = false;
-        } else {
-            // Keep two periods of new frames so a burst of audio reads cannot underrun.
-            ++m_trimNewFrames;
-            if (m_trimNewFrames >= 2 * m_trimThreshold) {
-                const int target = m_targetCount + m_trimNewFrames;
-                if (queued > target)
-                    discardFrames(queued - target);
-                m_trimPending = false;
-            }
-        }
-    }
     m_lastSample = (uint32_t(uint16_t(rightSample)) << 16) | uint16_t(leftSample);
-    if (m_count == m_maxCount && m_windowSize) {
+    if (m_count == m_maxCount && m_dropCount) {
         discardFrames(m_dropCount);
         m_minQueued = 0;
     }

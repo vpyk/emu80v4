@@ -67,9 +67,6 @@ class EmuAudioIoDevice : public QIODevice
         int m_targetCount = 0;
         int m_dropCount = 0;
         int m_fadeFrames = 0;
-        bool m_trimLatency = true;
-        bool m_trimPending = false;
-        int m_trimNewFrames = 0;
 
         double m_dc[2] = {};
         double m_dcFactor = 0;
