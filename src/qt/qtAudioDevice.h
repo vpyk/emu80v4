@@ -32,7 +32,7 @@ class EmuAudioIoDevice : public QIODevice
         void addSample(int16_t sample); // mono
         void addSample(int16_t leftSample, int16_t rightSample); //stereo
 
-        void start(int sampleRate = 0);
+        void start(int sampleRate = 0, bool trimLatency = true);
         void stop();
 
 #if defined(Q_OS_WIN) && QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
@@ -67,6 +67,9 @@ class EmuAudioIoDevice : public QIODevice
         int m_targetCount = 0;
         int m_dropCount = 0;
         int m_fadeFrames = 0;
+        bool m_trimLatency = true;
+        bool m_trimPending = false;
+        int m_trimNewFrames = 0;
 
         double m_dc[2] = {};
         double m_dcFactor = 0;

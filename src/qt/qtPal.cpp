@@ -327,7 +327,12 @@ static void startAudio()
 #else
     audio->setBufferSize(format.bytesForDuration(60000));
 #endif
+#if defined(Q_OS_LINUX) && QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+    // PulseAudio read bursts make periodic trimming audible; keep the 80 ms overflow cap only.
+    audioDevice->start(sampleRate, false);
+#else
     audioDevice->start(sampleRate);
+#endif
     audio->start(audioDevice);
 }
 

@@ -25,7 +25,8 @@ static void testLatency(int rate)
     const int bytes = period * 4;
 
     // Keep pulling during a 40 ms stall, then catch up in one 50 ms step.
-    // After recovery a marker should follow the retained 8 ms of audio.
+    // After recovery a marker should follow the retained 8 ms plus the two
+    // 17 ms periods of safety margin accumulated while deferring the trim.
     for (int block = 0; block <= 40; ++block) {
         int periods = 1;
         if (block >= 10 && block < 14)
@@ -37,12 +38,125 @@ static void testLatency(int rate)
         assert(dev.read(reinterpret_cast<char*>(pcm.data()), bytes) == bytes);
     }
     int delay = 0;
-    while (delay < period && pcm[2 * delay] < 10000)
-        ++delay;
-    std::printf("%d Hz: marker after stall at frame %d of %d\n", rate, delay, period);
-    assert(delay == rate * 8 / 1000);
-    assert(pcm[2 * delay] == pcm[2 * delay + 1]);
+    for (;;) {
+        int frame = 0;
+        while (frame < period && pcm[2 * frame] < 10000)
+            ++frame;
+        if (frame < period) {
+            delay += frame;
+            break;
+        }
+        delay += period;
+        assert(delay < rate * 50 / 1000);
+        for (int i = 0; i < period; ++i)
+            dev.addSample(0);
+        assert(dev.read(reinterpret_cast<char*>(pcm.data()), bytes) == bytes);
+    }
+    std::printf("%d Hz: marker after stall at frame %d\n", rate, delay);
+    assert(delay >= rate * 8 / 1000);
+    assert(delay <= rate * 8 / 1000 + 2 * (rate * 17 / 1000));
+    assert(pcm[2 * (delay % period)] == pcm[2 * (delay % period) + 1]);
 }
+
+static void testImmediateReadAfterTrim(int rate)
+{
+    EmuAudioIoDevice dev;
+    dev.start(rate);
+    const int period = rate / 50;
+    std::vector<int16_t> pcm(2 * period);
+    const int bytes = period * 4;
+
+    // Five 20 ms reads complete an observation window with 20 ms still queued.
+    // The next read arrives before any new samples and must receive the marker
+    // at the end of that queue instead of samples held after an 8 ms trim.
+    for (int i = 0; i < 2 * period; ++i)
+        dev.addSample(0);
+    for (int block = 0; block < 5; ++block) {
+        if (block) {
+            for (int i = 0; i < period; ++i)
+                dev.addSample(block == 4 && i == period - 1 ? 20000 : 0);
+        }
+        assert(dev.read(reinterpret_cast<char*>(pcm.data()), bytes) == bytes);
+    }
+    assert(dev.read(reinterpret_cast<char*>(pcm.data()), bytes) == bytes);
+    for (int i = 0; i < period - 1; ++i) {
+        assert(std::abs(pcm[2*i]) < 10000);
+        assert(std::abs(pcm[2*i+1]) < 10000);
+    }
+    assert(pcm[2*period-2] > 10000);
+    assert(pcm[2*period-1] > 10000);
+}
+
+
+static void testTrimBeforeReadBurst(int rate)
+{
+    EmuAudioIoDevice dev;
+    dev.start(rate);
+    const int period = rate / 50;
+    const int margin = 2 * (rate * 17 / 1000);
+    const int target = rate * 8 / 1000 + margin;
+    const int tail = target - 2 * period;
+    std::vector<int16_t> pcm(2 * period);
+    const int bytes = period * 4;
+
+    for (int i = 0; i < 2 * period; ++i)
+        dev.addSample(0);
+    for (int block = 0; block < 5; ++block) {
+        if (block) {
+            for (int i = 0; i < period; ++i)
+                dev.addSample(0);
+        }
+        assert(dev.read(reinterpret_cast<char*>(pcm.data()), bytes) == bytes);
+    }
+
+    // Execute the deferred trim, then immediately read two full periods.
+    // The marker must remain at the end of the second period without holding.
+    for (int i = 0; i < margin; ++i)
+        dev.addSample(i == margin - tail - 2 ? 20000 : 0);
+    assert(dev.read(reinterpret_cast<char*>(pcm.data()), bytes) == bytes);
+    assert(dev.read(reinterpret_cast<char*>(pcm.data()), bytes) == bytes);
+    for (int i = 0; i < period - 1; ++i) {
+        assert(std::abs(pcm[2*i]) < 10000);
+        assert(std::abs(pcm[2*i+1]) < 10000);
+    }
+    assert(pcm[2*period-2] > 10000);
+    assert(pcm[2*period-1] > 10000);
+}
+
+
+static void testDisabledLatencyTrim(int rate)
+{
+    EmuAudioIoDevice dev;
+    dev.start(rate, false);
+    const int period = rate / 50;
+    const int margin = 2 * (rate * 17 / 1000);
+    std::vector<int16_t> pcm(2 * period);
+    const int bytes = period * 4;
+
+    for (int i = 0; i < 2 * period; ++i)
+        dev.addSample(0);
+    for (int block = 0; block < 5; ++block) {
+        if (block) {
+            for (int i = 0; i < period; ++i)
+                dev.addSample(0);
+        }
+        assert(dev.read(reinterpret_cast<char*>(pcm.data()), bytes) == bytes);
+    }
+
+    // Without periodic trimming the marker stays after all 54 ms of queued audio.
+    for (int i = 0; i < margin; ++i)
+        dev.addSample(i == margin - 1 ? 20000 : 0);
+    for (int block = 0; block < 3; ++block)
+        assert(dev.read(reinterpret_cast<char*>(pcm.data()), bytes) == bytes);
+    const int marker = margin - period - 1;
+    for (int i = 0; i < marker; ++i) {
+        assert(std::abs(pcm[2*i]) < 10000);
+        assert(std::abs(pcm[2*i+1]) < 10000);
+    }
+    assert(pcm[2*marker] > 10000);
+    assert(pcm[2*marker+1] > 10000);
+}
+
 
 static void testOverflow(int rate)
 {
@@ -125,6 +239,9 @@ int main()
     testFilteredBatches();
     for (int rate : {8000, 22050, 44100, 48000, 96000}) {
         testLatency(rate);
+        testImmediateReadAfterTrim(rate);
+        testTrimBeforeReadBurst(rate);
+        testDisabledLatencyTrim(rate);
         testOverflow(rate);
     }
 
