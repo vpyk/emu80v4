@@ -342,7 +342,7 @@ ConfigRadioSelector selector = &имя_объекта, имя_свойства, 
 
 ### Контроллер SD для Специалиста-ММХ
 
-Для шинного контроллера Специалиста-ММХ (v8) задайте тип `hwmmmx` у объекта `SdAdapter`. Пример подключения к адресному пространству процессора:
+Для шинного контроллера Специалиста-ММХ (v8) задайте тип `sdmmx` у объекта `SdAdapter`. Пример подключения к адресному пространству процессора:
 
 ```
 SdCard internalCard
@@ -351,7 +351,7 @@ SdCard externalCard
 externalCard.imageFile = "spec/external.img"
 
 SdAdapter sdAdapter
-sdAdapter.type = hwmmmx
+sdAdapter.type = sdmmx
 sdAdapter.sdCard = &internalCard
 sdAdapter.sdCard2 = &externalCard
 addrSpace.range = &sdAdapter, 0xFFF4, 0xFFF7

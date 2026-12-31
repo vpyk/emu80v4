@@ -36,8 +36,8 @@ bool SdAdapter::setProperty(const string& propertyName, const EmuValuesList& val
     if (propertyName == "type") {
         if (values[0].asString() == "hwmpvv")
             m_type = SDA_HWMPVV;
-        else if (values[0].asString() == "hwmmmx")
-            m_type = SDA_HWMMMX;
+        else if (values[0].asString() == "sdmmx")
+            m_type = SDA_SDMMX;
         else if (values[0].asString() == "msx")
             m_type = SDA_MSX;
         else if (values[0].asString() == "n8vem")
@@ -110,7 +110,7 @@ uint8_t SdAdapter::mmxRead(int addr)
 
 void SdAdapter::reset()
 {
-    if (m_type == SDA_HWMMMX) {
+    if (m_type == SDA_SDMMX) {
         mmxSelect(false, 0);
         m_readyAt = 0;
         m_pendingValue = 0xFF;
@@ -124,7 +124,7 @@ void SdAdapter::reset()
 
 void SdAdapter::writeByte(int addr, uint8_t value)
 {
-    if (m_type == SDA_HWMMMX) {
+    if (m_type == SDA_SDMMX) {
         switch (addr & 3) {
         case 0: mmxStart(value); break;                    // DATA
         case 1: mmxSelect(m_external, value); break;       // CTRL
@@ -146,7 +146,7 @@ void SdAdapter::writeByte(int addr, uint8_t value)
 
 uint8_t SdAdapter::readByte(int addr)
 {
-    if (m_type == SDA_HWMMMX)
+    if (m_type == SDA_SDMMX)
         return mmxRead(addr);
 
     if (!m_sdCard)

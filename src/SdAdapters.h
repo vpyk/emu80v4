@@ -30,7 +30,7 @@ enum SdAdapterType {
     SDA_HWMPVV,
     SDA_MSX,
     SDA_N8VEM,
-    SDA_HWMMMX
+    SDA_SDMMX
 };
 
 
