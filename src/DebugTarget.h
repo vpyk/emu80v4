@@ -30,10 +30,27 @@ class CpuZ80;
 class Cpu6502;
 
 
-// The only way debugger code reads memory and devices. It is meant to have no side
-// effects on the emulated machine; for now it is an ordinary readByte(), later it
-// becomes a side-effect-free read (peekByte) in this single place.
-inline uint8_t debugReadByte(AddressableDevice* device, int addr) {return device->readByte(addr);}
+// A debugger read may go through several address spaces before reaching a
+// device. Let read-sensitive registers distinguish it from a CPU bus cycle.
+class DebugReadScope
+{
+    public:
+        DebugReadScope() {++s_depth;}
+        DebugReadScope(const DebugReadScope&) = delete;
+        DebugReadScope& operator=(const DebugReadScope&) = delete;
+        ~DebugReadScope() {--s_depth;}
+        static bool active() {return s_depth != 0;}
+
+    private:
+        inline static thread_local unsigned s_depth = 0;
+};
+
+
+inline uint8_t debugReadByte(AddressableDevice* device, int addr)
+{
+    DebugReadScope scope;
+    return device->readByte(addr);
+}
 
 
 // Register groups, for front-ends to lay out registers

@@ -50,6 +50,7 @@ public:
 
     void sdInit();
     uint8_t io(uint8_t value);
+    bool isPresent() const {return m_file.isOpen();}
     void setCs(bool cs) {m_cs = cs;}
 
     bool assignFileName(std::string fileName);

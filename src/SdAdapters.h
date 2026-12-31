@@ -29,7 +29,8 @@ class SdCard;
 enum SdAdapterType {
     SDA_HWMPVV,
     SDA_MSX,
-    SDA_N8VEM
+    SDA_N8VEM,
+    SDA_HWMMMX
 };
 
 
@@ -55,6 +56,18 @@ class SdAdapter : public AddressableDevice
         uint8_t m_valueToWrite = 0;
         int m_bitCnt = 0;
         bool m_prevClk = 0;
+
+        // Specialist MMX: two sockets share the SPI shift registers.
+        SdCard* m_sdCard2 = nullptr;
+        bool m_external = false;
+        uint8_t m_control = 0;
+        uint64_t m_readyAt = 0;
+        uint8_t m_pendingValue = 0xFF;
+
+        SdCard* mmxCard() const {return m_external ? m_sdCard2 : m_sdCard;}
+        void mmxSelect(bool external, uint8_t control);
+        void mmxStart(uint8_t value);
+        uint8_t mmxRead(int addr);
 
         void writeConfPort(uint8_t value);
         void writeDataPort(uint8_t value);
