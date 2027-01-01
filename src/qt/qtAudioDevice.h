@@ -1,6 +1,6 @@
 ﻿/*
  *  Emu80 v. 4.x
- *  © Viktor Pykhonin <pyk@mail.ru>, 2017-2025
+ *  © Viktor Pykhonin <pyk@mail.ru>, 2017-2026
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -20,20 +20,34 @@
 #define QTAUDIODEVICE_H
 
 #include <QIODevice>
+#include <QMutex>
+#include <functional>
 
 class EmuAudioIoDevice : public QIODevice
 {
     Q_OBJECT
 
     public:
-        EmuAudioIoDevice();
-        //~EmuAudioIoDevice();
+        bool isSequential() const override {return true;}
+
+        struct OutputBuffer {
+            int freeBytes;
+            int periodBytes;
+        };
+        void setOutputBufferQuery(const std::function<OutputBuffer()>& query) {m_queryOutput = query;}
 
         void addSample(int16_t sample); // mono
         void addSample(int16_t leftSample, int16_t rightSample); //stereo
 
-        void start();
+        void start(int sampleRate = 0, bool trimLatency = true);
         void stop();
+
+#if defined(Q_OS_WIN) && QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+    public slots:
+        // The callback arrives as quintptr: the string-based invokeMethod
+        // works with Qt 5.6, while the functor overload requires Qt 5.10.
+        void runCallback(quintptr callback);
+#endif
 
     protected:
         qint64 readData(char* data, qint64 maxSize) override;
@@ -41,14 +55,29 @@ class EmuAudioIoDevice : public QIODevice
         qint64 bytesAvailable() const override;
 
     private:
-        qint64 m_pos;
-        QByteArray* m_buffer;
+        // Enough space for 80 ms of stereo at 96 kHz.
+        static constexpr int capacity = 8192;
+        void discardFrames(int count);
+
+        std::function<OutputBuffer()> m_queryOutput;
+        QMutex m_mutex;
+        uint32_t m_buf[capacity];
+        int m_first = 0;
+        int m_count = 0;
+        int m_offset = 0;
         uint32_t m_lastSample = 0;
 
-        int m_minSamples;
-        int m_maxSamples;
+        int m_maxCount = capacity;
+        int m_windowSize = 0;
+        int m_windowFrames = 0;
+        int m_minQueued = capacity;
+        int m_trimThreshold = 0;
+        int m_targetCount = 0;
+        int m_dropCount = 0;
+        int m_fadeFrames = 0;
 
-        uint32_t m_buf[16384];
+        double m_dc[2] = {};
+        double m_dcFactor = 0;
 };
 
 

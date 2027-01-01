@@ -244,18 +244,40 @@ static AUDIO_SINK_TYPE* audio = nullptr;
 
 static EmuAudioIoDevice* audioDevice = nullptr;
 
+#if defined(Q_OS_WIN) && QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+static QThread* audioThread = nullptr;
+#endif
+
+
+static void onAudioThread(void (*fn)())
+{
+#if defined(Q_OS_WIN) && QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+    if (audioThread && QThread::currentThread() != audioThread) {
+        QMetaObject::invokeMethod(audioDevice, "runCallback", Qt::BlockingQueuedConnection,
+                                  Q_ARG(quintptr, reinterpret_cast<quintptr>(fn)));
+        return;
+    }
+#endif
+    fn();
+}
+
 
 void palQtQuit()
 {
-    if (audio)
-    {
-        audio->stop();
-        delete audio;
-        audio = nullptr;
-    }
-    if (audioDevice)
-    {
+    if (audioDevice) {
+        onAudioThread([] {
+            audio->stop();
+            delete audio;
+            audio = nullptr;
+        });
+#if defined(Q_OS_WIN) && QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+        audioThread->quit();
+        audioThread->wait();
+        delete audioThread;
+        audioThread = nullptr;
+#else
         delete audioDevice;
+#endif
         audioDevice = nullptr;
     }
 
@@ -268,6 +290,51 @@ void palQtQuit()
 
     delete application;
     application = nullptr;
+}
+
+
+static void startAudio()
+{
+    QAudioFormat format;
+    format.setSampleRate(sampleRate);
+    format.setChannelCount(2);
+
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    format.setSampleFormat(QAudioFormat::Int16);
+    format.setChannelConfig(QAudioFormat::ChannelConfigStereo);
+#else
+    format.setSampleSize(16);
+    format.setCodec("audio/pcm");
+    format.setByteOrder(QAudioFormat::LittleEndian);
+    format.setSampleType(QAudioFormat::SignedInt);
+#endif
+
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    QMediaDevices devices;
+    audio = new QAudioSink(devices.defaultAudioOutput(), format);
+#else
+    audio = new QAudioOutput(format);
+#endif
+
+#if defined(Q_OS_WIN) && QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+    // WinMM in Qt 5 splits the buffer into five periods; a finished period is
+    // refilled via a queued event on the object's thread, with no fallback
+    // timer, so playback survives event delays only up to the buffer duration.
+    // The dedicated audio thread (see palStart) keeps those events flowing
+    // during GUI stalls. The 80 ms buffer provides additional headroom.
+    // Periods need not be frame-aligned: readData handles fractional frames.
+    audio->setBufferSize(5 * format.bytesForDuration(16000));
+#else
+    audio->setBufferSize(format.bytesForDuration(60000));
+#endif
+#if defined(Q_OS_LINUX) && QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+    // Qt 5 PulseAudio queues another read when at least one more period fits.
+    audioDevice->setOutputBufferQuery([] {
+        return EmuAudioIoDevice::OutputBuffer{audio->bytesFree(), audio->periodSize()};
+    });
+#endif
+    audioDevice->start(sampleRate);
+    audio->start(audioDevice);
 }
 
 
@@ -308,31 +375,16 @@ void palStart()
     emuSetPropertyValue("emulation", "vsync", vsync ? "yes" : "no");                           // !!!
     emuSetPropertyValue("emulation", "sampleRate", QString::number(sampleRate).toStdString()); // !!!
 
-    QAudioFormat format;
-    format.setSampleRate(sampleRate);
-    format.setChannelCount(2);
-
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
-    format.setSampleFormat(QAudioFormat::Int16);
-    format.setChannelConfig(QAudioFormat::ChannelConfigStereo);
-#else
-    format.setSampleSize(16);
-    format.setCodec("audio/pcm");
-    format.setByteOrder(QAudioFormat::LittleEndian);
-    format.setSampleType(QAudioFormat::SignedInt);
-#endif
-
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
-    QMediaDevices devices;
-    audio = new QAudioSink(devices.defaultAudioOutput(), format);
-#else
-    audio = new QAudioOutput(format);
-#endif
-
-    audio->setBufferSize(sampleRate / 5);
     audioDevice = new EmuAudioIoDevice();
-    audioDevice->start();
-    audio->start(audioDevice);
+#if defined(Q_OS_WIN) && QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+    // WinMM пополняет очередь через события Qt. Во время перетаскивания
+    // окна Windows может надолго задержать обработку событий интерфейса.
+    audioThread = new QThread();
+    audioDevice->moveToThread(audioThread);
+    QObject::connect(audioThread, &QThread::finished, audioDevice, &QObject::deleteLater);
+    audioThread->start();
+#endif
+    onAudioThread(startAudio);
 
     isRunning = true;
 
@@ -342,13 +394,13 @@ void palStart()
 
 void palPause()
 {
-    audio->suspend();
+    onAudioThread([] { audio->suspend(); });
 }
 
 
 void palResume()
 {
-    audio->resume();
+    onAudioThread([] { audio->resume(); });
 }
 
 
