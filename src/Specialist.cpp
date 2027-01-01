@@ -1358,7 +1358,7 @@ void SpecRomDisk::setPortC(uint8_t value)
 
 void SpecMxPit8253SoundSource::tuneupPit()
 {
-    m_pit->getCounter(2)->setExtClockMode(true);
+    m_pit->getCounter(2)->setExtClockMode(true, m_pit->getCounter(1));
 }
 
 
@@ -1369,13 +1369,10 @@ void SpecMxPit8253SoundSource::updateStats()
     Pit8253Counter* cnt2 = m_pit->getCounter(2);
 
     cnt0->updateState();
-    cnt1->updateState();
-
+    cnt2->updateState();
 
     uint64_t clocksTotal, clocksHi;
     cnt0->getStats(clocksTotal, clocksHi);
-
-    cnt2->operateForTicks(cnt1->getSumOutTicks());
 
     bool out2 = cnt2->getOut();
     m_sumClocksTotal += clocksTotal;

@@ -50,7 +50,11 @@ class Pit8253Counter : public EmuObject //PassiveDevice
         void updateState();
         void operateForTicks(int ticks);
 
-        void setExtClockMode(bool extClockMode) {m_extClockMode = extClockMode;}
+        void setExtClockMode(bool extClockMode, Pit8253Counter* source = nullptr)
+        {
+            m_extClockMode = extClockMode;
+            m_clockSource = source;
+        }
         inline bool getExtClockMode() {return m_extClockMode;}
 
         friend class Pit8253;
@@ -61,6 +65,7 @@ class Pit8253Counter : public EmuObject //PassiveDevice
         Pit8253* m_pit;
         Pit8253Helper* m_helper = nullptr;
         bool m_extClockMode = false;
+        Pit8253Counter* m_clockSource = nullptr;
 
         PlatformCore* m_core = nullptr;
 
