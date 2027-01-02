@@ -135,7 +135,6 @@ class Crt8275 : public AddressableDevice, public IActive
 
         const Frame* getFrame() {return &m_frame;}
         bool getRasterStarted() {return m_isRasterStarted;}
-        bool getVsyncOccured();
         int getNRows() {return m_nRows;}
         int getNLines() {return m_nLines;}
         int getNCharsPerRow() {return m_nCharsPerRow;}
@@ -172,7 +171,6 @@ class Crt8275 : public AddressableDevice, public IActive
         int  m_burstSpaceCount;      // burst space count
         int  m_cursorPos;            // cursor char position
         int  m_cursorRow;            // cursor row position
-        bool m_isIntsEnabled;        // enable interrupts flag
         bool m_cursorBlinking;
         bool m_cursorUnderline;
         int m_lpenX;                 // light pen X position
@@ -214,7 +212,6 @@ class Crt8275 : public AddressableDevice, public IActive
         bool m_isDmaStoppedForFrame;
         //bool m_isDmaUnderrun;
         bool m_needExtraByte = false;
-        bool m_wasVsync;
 
         bool m_wasDmaUnderrun;
         //int m_dmaUnderrunAtRow;
@@ -222,7 +219,7 @@ class Crt8275 : public AddressableDevice, public IActive
 
         void putCharToBuffer(uint8_t byte);
         void dmaUnderrun();
-        void nextRow();
+        void nextRow(int row);
         void nextFrame();
 //        void m_startDisplay();
         void stopDisplay();
@@ -271,7 +268,7 @@ class Crt8275Raster : public ActiveDevice
         //bool _isStarted;
         bool m_isHrtcActive = false;
         bool m_isVrtcActive = false;
-        int m_curScanRow = 0;
+        int m_curScanRow = 0;        // VRTC rows followed by visible rows
         int m_curScanLine = 0;
 
         void startRaster();

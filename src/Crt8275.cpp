@@ -96,17 +96,16 @@ void Crt8275::reset()
     m_cursorPos = 0;
     m_cursorRow = 0;
     m_curRow = 0;
-    m_isIntsEnabled = false;
+    m_isDisplayStarted = false;
     m_statusReg = 0;
     m_cmdReg = 0;
     m_isCompleteCommand = true;
     m_wasDmaUnderrun = false;
     m_isRasterStarted = false;
-    m_wasVsync = false;
     for (int i=0; i<4; i++)
         m_resetParam[i] = 0;
 
-    m_raster->pause();
+    m_raster->stopRaster();
 }
 
 
@@ -390,14 +389,12 @@ void Crt8275::writeByte(int addr, uint8_t value)
                         m_burstSpaceCount--;
                     m_burstCount = 1 << (value & 0x03);
                     m_statusReg |= 0x44; // VE & IE
-                    m_isIntsEnabled = true;
                     m_isDisplayStarted = true;
                     startRasterIfNotStarted();
                     break;
                 case 2:
                     // Stop Display
                     m_statusReg &= 0xFb;
-                    //m_raster->stopRaster();
                     m_isDisplayStarted = false;
                     startRasterIfNotStarted();
                     break;
@@ -417,13 +414,11 @@ void Crt8275::writeByte(int addr, uint8_t value)
                     break;
                 case 5:
                     // Enable Interrupts
-                    m_isIntsEnabled = true;
                     m_statusReg |= 0x40; // IE
                     startRasterIfNotStarted();
                     break;
                 case 6:
                     // Disable Interrupts
-                    m_isIntsEnabled = false;
                     m_statusReg &= ~0x40;
                     startRasterIfNotStarted();
                     break;
@@ -532,7 +527,7 @@ void Crt8275::operate()
     if (m_dma->dmaRequest(m_dmaChannel, byte, m_isBurst ? m_curClock : 0)) {
         putCharToBuffer(byte);
         if (!m_isPaused) { // !!!
-            m_curClock += (m_isBurst ? 8 : 4) * m_cpuKDiv;
+            m_curClock += (m_isBurst ? 6 : 4) * m_cpuKDiv;
             if ((m_curBurstPos == m_burstCount - 1) && (m_curClock % m_kDiv != 0))
                 m_curClock = m_curClock + m_kDiv - m_curClock % m_kDiv;
         }
@@ -542,7 +537,6 @@ void Crt8275::operate()
     }
     else
         dmaUnderrun();
-  //if (m_isPaused) m_curClock = -1;
 }
 
 
@@ -563,8 +557,6 @@ void Crt8275::putCharToBuffer(uint8_t byte)
         if (m_curBufPos == m_nCharsPerRow) {
             // end of row
             pause();
-             //m_isDmaStoppedForRow = false;
-            //m_displayBuffer();
         }
     } else {
         if (m_curBufPos < m_nCharsPerRow)
@@ -592,10 +584,8 @@ void Crt8275::putCharToBuffer(uint8_t byte)
             m_isNextCharToFifo = true;
         else if (m_curBufPos == m_nCharsPerRow) {
             // end of row
-//            m_displayBuffer();
             pause();
         }
-        //m_curBufPos++;
     }
 }
 
@@ -608,12 +598,20 @@ void Crt8275::dmaUnderrun()
 }
 
 
-void Crt8275::nextRow()
+void Crt8275::nextRow(int row)
 {
     if (!m_isPaused)
         dmaUnderrun();
 
+    m_curRow = row;
     displayBuffer();
+
+    // The last row is already buffered. No more DMA until the last VRTC row.
+    if (row == m_nRows - 1) {
+        if (m_statusReg & 0x40) // IE
+            m_statusReg |= 0x20; // IR
+        return;
+    }
 
     m_curBufPos = 0;
     m_curFifoPos = 0;
@@ -622,11 +620,7 @@ void Crt8275::nextRow()
     m_isDmaStoppedForRow = false;
     m_needExtraByte = false;
 
-    m_curRow = m_raster->m_curScanRow;
-
-    if ((m_curRow >= m_nRows) || m_isDmaStoppedForFrame || m_wasDmaUnderrun)
-        pause();
-    else {
+    if (!m_isDmaStoppedForFrame && !m_wasDmaUnderrun) {
         syncronize();
         resume();
     }
@@ -638,6 +632,8 @@ void Crt8275::nextFrame()
     // Начало новго фрейма
     prepareFrame();
     presetCounters();
+    syncronize();
+    resume();
 }
 
 
@@ -647,6 +643,8 @@ void Crt8275::presetCounters()
     m_curRow = 0;
     m_isDmaStoppedForFrame = false;
     m_wasDmaUnderrun = false;
+    m_needExtraByte = false;
+    m_isBurstSpace = false;
 
     m_curBufPos = 0;
     m_curFifoPos = 0;
@@ -681,16 +679,6 @@ void Crt8275::stopDisplay()
 }
 
 
-
-bool Crt8275::getVsyncOccured()
-{
-    bool res = m_wasVsync;
-    m_wasVsync = false;
-    return res;
-}
-
-
-
 double Crt8275::getFrameRate()
 {
     int chars = (m_nRows + m_nVrRows) * m_nLines * (m_nCharsPerRow + m_nHrChars);
@@ -704,8 +692,8 @@ void Crt8275::setLpenPosition(bool active, int x, int y)
 {
     if (m_isRasterStarted) {
         m_lpenX = x + m_lpenCorrection;
-        m_lpenY = y / m_nLines;;
-        m_lpenRasterTime = ((y + (m_nVrRows + 1) * m_nLines) * (m_nHrChars + m_nCharsPerRow) + m_nHrChars + x) * m_kDiv; //todo: remove "+ 1" after fixing IR
+        m_lpenY = y / m_nLines;
+        m_lpenRasterTime = ((y + m_nVrRows * m_nLines) * (m_nHrChars + m_nCharsPerRow) + m_nHrChars + x) * m_kDiv;
         m_lpenActive = active;
     }
 }
@@ -728,7 +716,6 @@ void Crt8275Raster::stopRaster()
     //m_curScanLine = 0;
     m_isHrtcActive = false;
     m_isVrtcActive = false;
-    //m_crt->m_stopDisplay();
     pause();
 }
 
@@ -736,65 +723,59 @@ void Crt8275Raster::stopRaster()
 
 void Crt8275Raster::startRaster()
 {
-    m_curScanRow = 0;
+    // Prefetch row zero during the last row of vertical retrace.
+    m_curScanRow = m_crt->m_nVrRows - 1;
     m_curScanLine = 0;
 
+    m_isHrtcActive = true;
+    m_isVrtcActive = true;
+
     syncronize();
+    m_curClock += m_crt->m_nHrChars * m_kDiv;
     resume();
 
+    m_core->hrtc(true, m_curScanLine);
     m_crt->nextFrame();
-    m_crt->syncronize();
-    m_crt->resume();
 }
 
 
 
 void Crt8275Raster::operate()
 {
-    if (!m_isHrtcActive) {
-        // normal display
-        m_curClock += m_crt->m_nCharsPerRow * m_kDiv;
-        m_isHrtcActive = true;
-        m_core->hrtc(true, m_curScanLine);
-    } else {
-        // HRTC active
-        m_curClock += m_crt->m_nHrChars * m_kDiv;
-        //m_crt->syncronize(m_curClock);
+    if (m_isHrtcActive) {
         m_isHrtcActive = false;
+        m_curClock += m_crt->m_nCharsPerRow * m_kDiv;
         m_core->hrtc(false, m_curScanLine);
-        ++m_curScanLine;
-        m_curScanLine %= m_crt->m_nLines;
-        if (m_curScanLine == 0) {
-            // next row
-            m_curScanRow++;
-            m_crt->syncronize(m_curClock);
-            //if (m_curScanRow < m_crt->m_nRows)
-            if (m_curScanRow <= m_crt->m_nRows) {
-                m_crt->syncronize(m_curClock);
-                m_crt->nextRow();
-            }
-            //if (m_crt->m_isIntsEnabled && (m_curScanRow == m_crt->m_nRows - 1))
-            //    m_crt->m_statusReg |= 0x20;
-            if (m_curScanRow == m_crt->m_nRows) {
-                // next row is VRTC
-                m_crt->m_frameStartTime = m_curClock;
-                if (m_crt->m_isIntsEnabled)
-                    m_crt->m_statusReg |= 0x20; // actually should be at the beginning of the last display row
-                m_crt->m_lpenRead = false;
-                m_isVrtcActive = true;
-                m_crt->m_wasVsync = true;
-                m_core->vrtc(true);
-            } else if (m_curScanRow >= m_crt->m_nRows + m_crt->m_nVrRows) {
-                // frame complete
-                m_isVrtcActive = false;
-                m_core->vrtc(false);
-                m_crt->syncronize(m_curClock);
-                m_crt->nextFrame();
-                m_crt->resume();
-                m_curScanRow = 0;
-                m_curScanLine = 0;
-            }
+        return;
+    }
+
+    // The line and row counters advance on the rising edge of HRTC.
+    const uint64_t lineStart = m_curClock;
+    m_isHrtcActive = true;
+    m_curClock += m_crt->m_nHrChars * m_kDiv;
+    m_curScanLine = (m_curScanLine + 1) % m_crt->m_nLines;
+    m_core->hrtc(true, m_curScanLine);
+    if (m_curScanLine != 0)
+        return;
+
+    if (++m_curScanRow >= m_crt->m_nVrRows + m_crt->m_nRows) {
+        m_curScanRow = 0;
+        m_crt->m_curRow = m_crt->m_nRows;
+        m_crt->m_frameStartTime = lineStart;
+        m_crt->m_lpenRead = false;
+        m_isVrtcActive = true;
+        m_core->vrtc(true);
+    }
+
+    // With a one-row VRTC, prefetch starts on the same edge as VRTC.
+    if (m_curScanRow == m_crt->m_nVrRows - 1) {
+        m_crt->nextFrame();
+    } else if (m_curScanRow >= m_crt->m_nVrRows) {
+        if (m_curScanRow == m_crt->m_nVrRows) {
+            m_isVrtcActive = false;
+            m_core->vrtc(false);
         }
+        m_crt->nextRow(m_curScanRow - m_crt->m_nVrRows);
     }
 }
 
@@ -842,7 +823,7 @@ string Crt8275::getDebugInfo()
     ss << (m_cursorBlinking ? "Bln" : "") << " ";
     ss << "R" << (m_isRasterStarted ? "+" : "-") << "\n";
     ss << "CurRow: ";
-    if (m_curRow < m_nRows)
+    if (!m_raster->m_isVrtcActive)
           ss << m_curRow;
     else
           ss << "VRTC";
